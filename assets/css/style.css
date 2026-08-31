@@ -1,0 +1,479 @@
+
+:root {
+    --primary-color: #0056d2;
+    --primary-hover: #0043a8;
+    --secondary-color: #00a859;
+    --bg-color: #f4f7fa;
+    --card-bg: #ffffff;
+    --text-main: #2b3445;
+    --text-muted: #7d879c;
+    --border-color: #e9ecef;
+    --shadow-soft: 0px 8px 24px rgba(149, 157, 165, 0.15);
+    --shadow-hover: 0px 12px 32px rgba(149, 157, 165, 0.25);
+    --border-radius: 16px;
+    --transition: all 0.4s ease;
+    --scanner-bg: linear-gradient(135deg, #ffffff 0%, #eef2f6 100%);
+    --supervisor-bg: #f8fafc;
+}
+
+/* --- متغيرات الوضع الداكن (Dark Mode) --- */
+[data-theme="dark"] {
+    --primary-color: #3b82f6; /* أزرق فاتح مريح للعين في الظلام */
+    --primary-hover: #60a5fa;
+    --secondary-color: #10b981;
+    --bg-color: #0f172a; /* لون كحلي داكن جداً (Modern Slate) */
+    --card-bg: #1e293b; /* لون الكروت في الوضع المظلم */
+    --text-main: #f8fafc; /* أبيض ناصع للنصوص الأساسية */
+    --text-muted: #94a3b8; /* رمادي فاتح للنصوص الفرعية */
+    --border-color: #334155;
+    --shadow-soft: 0px 8px 24px rgba(0, 0, 0, 0.4);
+    --shadow-hover: 0px 12px 32px rgba(0, 0, 0, 0.6);
+    --scanner-bg: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    --supervisor-bg: #1e293b;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    line-height: 1.6;
+    transition: var(--transition); /* انتقال ناعم عند تغيير الوضع */
+}
+
+/* --- الناف بار (Navbar) --- */
+.navbar {
+    background: var(--card-bg);
+    padding: 15px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    border-bottom: 1px solid var(--border-color);
+    transition: var(--transition);
+}
+
+.navbar-brand {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--primary-color);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.nav-links a {
+    text-decoration: none;
+    color: var(--text-main);
+    font-weight: 600;
+    transition: var(--transition);
+}
+
+.nav-links a:hover {
+    color: var(--primary-color);
+}
+
+.btn-login {
+    background: var(--primary-color);
+    color: white !important;
+    padding: 8px 20px;
+    border-radius: 8px;
+}
+
+/* زر تغيير الوضع المظلم والفاتح */
+.theme-toggle {
+    background: var(--card-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 18px;
+    transition: var(--transition);
+}
+
+.theme-toggle:hover {
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+    transform: rotate(15deg);
+}
+
+/* --- باقي التنسيقات باستخدام المتغيرات --- */
+/* تأكد إن كل حاوية كروت بتاخد الـ card-bg عشان تتغير في الـ Dark Mode */
+/* =========================================
+   تأثيرات قسم الكاميرا (Modern Animated Scanner)
+   ========================================= */
+.scanner-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    /* خلفية متدرجة متحركة */
+    background: var(--scanner-bg);
+    background-size: 200% 200%;
+    animation: gradientShift 8s ease infinite;
+    padding: 50px 20px;
+    border-radius: 24px;
+    box-shadow: var(--shadow-soft);
+    margin-bottom: 40px;
+    border: 1px solid var(--border-color);
+    transition: var(--transition);
+}
+
+/* حركة تدرج الألوان */
+@keyframes gradientShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* إطار الكاميرا بتأثير النبض المضيء */
+#reader-container {
+    width: 100%;
+    max-width: 450px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid var(--primary-color);
+    background: rgba(0, 0, 0, 0.2); /* شفافية بسيطة بدل الأسود المصمت */
+    backdrop-filter: blur(10px);
+    margin: 0 auto;
+    animation: pulseGlow 3s infinite alternate;
+    transition: var(--transition);
+}
+
+/* حركة النبض المضيء للكاميرا */
+@keyframes pulseGlow {
+    0% { box-shadow: 0 0 10px rgba(59, 130, 246, 0.2); }
+    50% { box-shadow: 0 0 25px rgba(59, 130, 246, 0.6); }
+    100% { box-shadow: 0 0 10px rgba(59, 130, 246, 0.2); }
+}
+
+/* إخفاء خلفية المكتبة الافتراضية المزعجة */
+#reader {
+    background: transparent !important;
+    border: none !important;
+}
+
+#result-container {
+    margin: 25px auto 0;
+    width: 100%;
+    max-width: 450px;
+    padding: 20px;
+    border-radius: 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    transition: var(--transition);
+}
+
+/* =========================================
+   تنسيق قسم المشرفين (Supervised By)
+   ========================================= */
+.supervisors {
+    text-align: center;
+    margin-top: 40px;
+    padding: 25px;
+    background: var(--supervisor-bg);
+    border-radius: 16px;
+    border: 1px solid var(--border-color);
+    transition: var(--transition);
+}
+
+/* التحكم الذكي في لون الخط */
+.supervisors p {
+    color: var(--text-muted); /* المتغير ده هيخلي الخط غامق في الفاتح، وفاتح في المظلم */
+    font-weight: 600;
+    font-size: 15px;
+    margin-top: 10px;
+    transition: var(--transition);
+}
+
+/* --- الأزرار العصرية --- */
+.btn-primary {
+    background: var(--primary-color);
+    color: #fff;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-primary:hover {
+    background: #0043a8;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 86, 210, 0.3);
+}
+
+/* --- قسم الفريق (Team Section) --- */
+.section-title {
+    text-align: center;
+    font-size: 28px;
+    margin-bottom: 30px;
+    position: relative;
+}
+
+.team-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+.team-card {
+    background: var(--card-bg);
+    padding: 25px 15px;
+    border-radius: var(--border-radius);
+    text-align: center;
+    box-shadow: var(--shadow-soft);
+    transition: var(--transition);
+    border-bottom: 4px solid transparent;
+}
+
+.team-card:hover {
+    transform: translateY(-10px);
+    box-shadow: var(--shadow-hover);
+    border-bottom: 4px solid var(--primary-color);
+}
+
+.team-icon {
+    font-size: 40px;
+    color: var(--primary-color);
+    margin-bottom: 15px;
+}
+
+.team-card h4 {
+    font-size: 18px;
+    margin-bottom: 5px;
+}
+
+.team-card p {
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.supervisors {
+    text-align: center;
+    margin-top: 30px;
+    padding: 20px;
+    background: #eef2f6;
+    border-radius: 12px;
+}
+
+/* --- تنسيقات صفحات الدخول والتسجيل (Auth Forms) --- */
+.auth-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 80vh;
+}
+
+.auth-container {
+    background: var(--card-bg);
+    width: 100%;
+    max-width: 450px;
+    padding: 40px 30px;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-hover);
+    text-align: center;
+}
+
+.auth-container h2 {
+    color: var(--primary-color);
+    margin-bottom: 10px;
+    font-size: 28px;
+}
+
+.auth-container p {
+    color: var(--text-muted);
+    margin-bottom: 25px;
+    font-size: 15px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--text-main);
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 15px;
+    transition: var(--transition);
+}
+
+.form-group input:focus {
+    border-color: var(--primary-color);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.1);
+}
+
+.auth-links {
+    margin-top: 25px;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.auth-links a {
+    color: var(--primary-color);
+    text-decoration: none;
+    font-weight: 600;
+    transition: var(--transition);
+}
+
+.auth-links a:hover {
+    color: #0043a8;
+    text-decoration: underline;
+}
+
+.alert {
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    font-weight: 600;
+}
+.alert-error { background: #fde8e8; color: #c81e1e; }
+.alert-success { background: #def7ec; color: #03543f; }
+
+/* =========================================
+   1. إصلاح قسم المشرفين (Supervisors)
+   ========================================= */
+.supervisors {
+    text-align: center;
+    margin-top: 40px;
+    padding: 25px;
+    /* استخدمنا var(--card-bg) عشان يتغير مع الوضع المظلم والفاتح تلقائياً */
+    background: var(--card-bg) !important; 
+    border-radius: 16px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-soft);
+    transition: var(--transition);
+}
+
+.supervisors p {
+    color: var(--text-muted) !important;
+    font-weight: 600;
+    font-size: 15px;
+    margin-top: 10px;
+    transition: var(--transition);
+}
+
+.supervisors h4 {
+    color: var(--primary-color) !important;
+}
+
+/* =========================================
+   2. تجميل الكاميرا وإخفاء المربع الأسود المزعج
+   ========================================= */
+/* إجبار خلفية الكاميرا تكون شفافة تماماً */
+#reader {
+    background: transparent !important;
+    border: none !important;
+}
+
+#reader__dashboard_section_csr span {
+    color: var(--text-main) !important; /* لون النص داخل الكاميرا */
+}
+
+/* تجميل زرار (Request Camera Permissions) اللي بيظهر من المكتبة */
+#reader button {
+    background: var(--primary-color) !important;
+    color: #fff !important;
+    border: none !important;
+    padding: 10px 20px !important;
+    border-radius: 8px !important;
+    cursor: pointer !important;
+    font-family: 'Poppins', sans-serif !important;
+    margin-top: 10px !important;
+    transition: var(--transition);
+}
+
+#reader button:hover {
+    background: var(--primary-hover) !important;
+}
+
+/* تجميل رابط (Scan an Image File) */
+#reader a {
+    color: var(--primary-color) !important;
+    text-decoration: none !important;
+    font-weight: bold !important;
+    display: block;
+    margin-top: 10px;
+}
+
+/* =========================================
+   9. إعدادات الموبايل (Responsive Design)
+   ========================================= */
+/* إجبار الأيقونات إنها متنفصلش عن الكلمات */
+.nav-links a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap; 
+}
+
+/* التنسيق الخاص بشاشات الموبايل (أقل من 768 بيكسل) */
+@media (max-width: 768px) {
+    .navbar {
+        flex-direction: column; /* وضع اللوجو في سطر والزراير في سطر */
+        gap: 15px;
+        padding: 15px 10px;
+    }
+    
+    .navbar-brand {
+        font-size: 22px;
+        justify-content: center;
+        width: 100%;
+    }
+    
+    .nav-links {
+        width: 100%;
+        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap; /* ترتيب الزراير بنعومة لو الشاشة ضيقة جداً */
+    }
+    
+    .btn-login {
+        padding: 8px 16px;
+        font-size: 14px;
+    }
+    
+    .theme-toggle {
+        width: 36px;
+        height: 36px;
+        font-size: 16px;
+    }
+}
