@@ -26,7 +26,7 @@ $leaflet_ar_warn = [];
 
 // keeps whatever was typed when the form comes back after a failed translation
 $fv = function ($key, $default = '') {
-    $val = isset($_POST[$key]) ? (string) $_POST[$key] : (string) $default;
+    $val = (string) ($_POST[$key] ?? $default);
     return htmlspecialchars($val, ENT_QUOTES);
 };
 
@@ -50,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!empty($tr['ok'])) {
                 $leaflet_ar = $tr['text'];
                 $leaflet_ar_engine = $tr['engine'];
-                $leaflet_ar_warn = isset($tr['missing_numbers']) ? $tr['missing_numbers'] : [];
+                $leaflet_ar_warn = $tr['missing_numbers'] ?? [];
             } else {
                 $leaflet_ar_engine = 'failed';
                 $tr_failed = true;
@@ -349,7 +349,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                     <div class="af-field">
                         <label><i class="fa-solid fa-photo-film"></i> Media Type</label>
-                        <?php $media_val = isset($_POST['media_type']) ? (string) $_POST['media_type'] : 'none'; ?>
+                        <?php $media_val = (string) ($_POST['media_type'] ?? 'none'); ?>
                         <select name="media_type">
                             <option value="none"<?= $media_val === 'none' ? ' selected' : '' ?>>None</option>
                             <option value="image"<?= $media_val === 'image' ? ' selected' : '' ?>>Image</option>

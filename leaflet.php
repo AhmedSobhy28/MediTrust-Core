@@ -6,13 +6,13 @@ require 'backend/db.php';
 require 'backend/verdict.php';
 require 'backend/links.php';
 
-$hash = isset($_GET['hash']) ? trim((string) $_GET['hash']) : '';
-$legacy_id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+$hash = trim((string) ($_GET['hash'] ?? ''));
+$legacy_id = (int) ($_GET['id'] ?? 0);
 
 // ---- language: chosen per visitor, remembered in the session ----
-$lang = isset($_GET['lang']) ? strtolower(trim((string) $_GET['lang'])) : '';
+$lang = strtolower(trim((string) ($_GET['lang'] ?? '')));
 if ($lang !== 'ar' && $lang !== 'en') {
-    $lang = isset($_SESSION['leaflet_lang']) && $_SESSION['leaflet_lang'] === 'ar' ? 'ar' : 'en';
+    $lang = ($_SESSION['leaflet_lang'] ?? '') === 'ar' ? 'ar' : 'en';
 }
 $_SESSION['leaflet_lang'] = $lang;
 $is_ar = ($lang === 'ar');
@@ -170,16 +170,16 @@ if ($found) {
 }
 
 // leaflet text for the selected language only - never the other language, never translated
-$text_ar = isset($medicine['leaflet_text_ar']) ? trim((string) $medicine['leaflet_text_ar']) : '';
-$text_en = isset($medicine['leaflet_text_en']) ? trim((string) $medicine['leaflet_text_en']) : '';
-$legacy_text = isset($medicine['leaflet_text']) ? trim((string) $medicine['leaflet_text']) : '';
+$text_ar = trim((string) ($medicine['leaflet_text_ar'] ?? ''));
+$text_en = trim((string) ($medicine['leaflet_text_en'] ?? ''));
+$legacy_text = trim((string) ($medicine['leaflet_text'] ?? ''));
 if ($text_en === '' && $legacy_text !== '') { $text_en = $legacy_text; }
 $selected_text = $is_ar ? $text_ar : $text_en;
 $other_lang = $is_ar ? 'en' : 'ar';
 $other_has_text = $is_ar ? ($text_en !== '') : ($text_ar !== '');
 
 $is_logged_in = isset($_SESSION['user_id']);
-$role = isset($_SESSION['role']) ? trim((string) $_SESSION['role']) : '';
+$role = trim((string) ($_SESSION['role'] ?? ''));
 $is_vip = ($role === 'vip') || !empty($_SESSION['is_admin']);
 
 $lang_qs = $found ? 'hash=' . urlencode((string) $qr['qr_hash']) : '';
@@ -729,8 +729,8 @@ $lang_qs = $found ? 'hash=' . urlencode((string) $qr['qr_hash']) : '';
             </div>
 
             <?php
-                $media_type = isset($medicine['media_type']) ? $medicine['media_type'] : 'none';
-                $media_url = isset($medicine['media_url']) ? $medicine['media_url'] : '';
+                $media_type = $medicine['media_type'] ?? 'none';
+                $media_url = $medicine['media_url'] ?? '';
                 $embed_url = '';
                 if ($media_type === 'video' && !empty($media_url)) { $embed_url = getYouTubeEmbedUrl($media_url); }
             ?>

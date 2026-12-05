@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($user && password_verify($password, $user['password'])) {
         
         // جلب الدور المختار من الواجهة والتحقق من مطابقته مع قاعدة البيانات
-        $selected_role = isset($_POST['login_role']) ? $_POST['login_role'] : 'user';
+        $selected_role = $_POST['login_role'] ?? 'user';
 
         if ($user['role'] !== $selected_role) {
             $expected_ui = ($user['role'] == 'vip') ? 'Doctor' : 'Patient';
