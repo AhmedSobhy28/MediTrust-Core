@@ -20,6 +20,8 @@ name: MediTrust reminder pinger
 #    محمي بـ concurrency عشان تشغيلين مايشتغلوش مع بعض.
 
 on:
+  # أي push كمان بيشغّله مرة: بيبقى تجربة سريعة بعد أي تعديل
+  push:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
