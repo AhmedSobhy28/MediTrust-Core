@@ -2,8 +2,9 @@
 // Connection settings live in backend/config.php, which is not committed to git.
 $configPath = __DIR__ . '/config.php';
 if (!is_file($configPath)) {
+    error_log('MediTrust: backend/config.php is missing');
     http_response_code(500);
-    exit('Database configuration file is missing.');
+    exit('Service temporarily unavailable.');
 }
 $config = require $configPath;
 
@@ -26,5 +27,7 @@ $options = [
 try {
     $pdo = new PDO($dsn, $user, $pass, $options);
 } catch (\PDOException $e) {
-    throw new \PDOException("Database Connection Failed: " . $e->getMessage(), (int)$e->getCode());
+    // Log the real reason, never show connection details to visitors.
+    error_log('MediTrust database connection failed: ' . $e->getMessage());
+    throw new \PDOException('Database connection failed.', (int) $e->getCode());
 }
