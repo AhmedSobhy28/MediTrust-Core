@@ -6,7 +6,7 @@ date_default_timezone_set('Africa/Cairo');
 require_once 'backend/db.php'; 
 
 // استلام ID الدواء اللي الباك اند بعته
-$med_id = isset($_GET['id']) ? intval($_GET['id']) : 0;
+$med_id = intval($_GET['id'] ?? 0);
 
 // البحث عن الدواء في الداتا بيز
 $stmt = $pdo->prepare("SELECT * FROM medicines WHERE id = ? LIMIT 1");
