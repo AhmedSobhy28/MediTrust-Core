@@ -53,7 +53,7 @@ if (!function_exists('meditrust_maybe_catchup')) {
         }
 
         $lockPath = $dir . '/catchup.lock';
-        $fp = @fopen($lockPath, 'c');
+        $fp = @fopen($lockPath, 'c+');
         if (!$fp) {
             return false;
         }
@@ -93,6 +93,7 @@ if (!function_exists('meditrust_maybe_catchup')) {
                 @flush();
             }
 
+            date_default_timezone_set('Africa/Cairo');
             $record = array('at' => date('c'), 'trigger' => 'page visit');
             try {
                 $record['result'] = meditrust_send_due_reminders($pdo, $settings, false, $max);
