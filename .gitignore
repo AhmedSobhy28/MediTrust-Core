@@ -1,0 +1,7 @@
+# Local database credentials - never commit
+backend/config.php
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log
