@@ -1,0 +1,55 @@
+name: MediTrust reminder pinger
+
+# بيضرب backend/send_reminders.php من متصفح حقيقي كل 5 دقايق.
+#
+# ليه متصفح ومش curl: الاستضافة (InfinityFree) بترد على أي عميل مش بينفّذ
+# JavaScript بصفحة تحدي صغيرة (aes.js) بكود 200، فالـ PHP مابيتنفذش خالص.
+# Chrome بينفّذ التحدي، بيسجل الكوكي، وبعدها بيوصل للسكريبت اللي بيرجع JSON.
+#
+# حدود معروفة، مكتوبة هنا عشان اللي يقرا الملف يعرفها:
+#  - جدولة GitHub مش دقيقة: ممكن تتأخر من دقايق لعشرات الدقايق وقت الزحمة،
+#    فالإيميل ممكن يوصل متأخر شوية. شبكة الأمان (backend/reminder_catchup.php)
+#    بتغطي أي زيارة للموقع في الوقت ده.
+#  - GitHub بيوقف الـ schedule لو المستودع قعد 60 يوم من غير أي نشاط (كوميت).
+#    لو حصل، الـ workflow بيفضل موجود لكن مش بيشتغل لحد ما حد يدفع كوميت
+#    أو يشغّله يدوي من تاب Actions.
+#  - الجدولة بتشتغل من الفرع الافتراضي بس، يعني بعد ما الـ PR يتحط في main.
+#  - المفتاح مش في الملف ده: موجود في secret اسمه MEDITRUST_CRON_KEY،
+#    والـ workflow بيفشل بصوت عالي لو الرد مكانش JSON من الـ endpoint نفسه.
+#  - في كل مرة بيبعت حد أقصى 25 إيميل (سقف الـ endpoint نفسه)، والتكرار
+#    محمي بـ concurrency عشان تشغيلين مايشتغلوش مع بعض.
+
+on:
+  # أي push كمان بيشغّله مرة: بيبقى تجربة سريعة بعد أي تعديل
+  push:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reminder-pinger
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install puppeteer-core (drives the Chrome already on the runner)
+        run: npm install --no-save puppeteer-core@23
+
+      - name: Ping the reminder endpoint from a real browser
+        env:
+          CRON_KEY: ${{ secrets.MEDITRUST_CRON_KEY }}
+        run: node .github/scripts/ping-reminders.mjs

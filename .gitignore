@@ -5,3 +5,7 @@ backend/config.php
 .DS_Store
 Thumbs.db
 *.log
+
+# Reminder catch-up state (lock + last run), created at runtime on the host
+backend/runtime/*
+!backend/runtime/.htaccess
