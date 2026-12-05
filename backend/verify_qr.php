@@ -5,14 +5,18 @@ header('Content-Type: application/json');
 
 // استدعاء ملف الاتصال بقاعدة البيانات
 require __DIR__ . '/db.php';
+require __DIR__ . '/links.php';
 
 // 1. استقبال البيانات القادمة من الـ JavaScript (الكاميرا)
 $input = json_decode(file_get_contents('php://input'), true);
-$qr_hash = isset($input['qr_hash']) ? trim($input['qr_hash']) : '';
+// A label can carry the leaflet URL (new) or the bare hash (old). Both resolve
+// to the same code, so the scanner keeps working on existing packaging.
+$scanned_payload = isset($input['qr_hash']) ? trim((string) $input['qr_hash']) : '';
+$qr_hash = meditrust_hash_from_payload($scanned_payload);
 $ip_address = $_SERVER['REMOTE_ADDR']; // التقاط الـ IP كجزء من تحديد الموقع
 
 // التأكد من وجود كود تم مسحه
-if(empty($qr_hash)) {
+if($qr_hash === '') {
     echo json_encode(['status' => 'Error', 'message' => 'No QR code provided.']);
     exit;
 }

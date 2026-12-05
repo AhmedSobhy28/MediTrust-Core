@@ -6,6 +6,7 @@ if (!isset($_SESSION['is_admin'])) {
     exit;
 }
 require 'backend/db.php';
+require 'backend/links.php';
 
 $codes = [];
 try {
@@ -248,7 +249,7 @@ $code_count = count($codes);
                 <div class="qx-grid">
                     <?php foreach ($codes as $c): ?>
                         <div class="qx-label">
-                            <div class="qr" data-hash="<?= htmlspecialchars($c['qr_hash']) ?>"></div>
+                            <div class="qr" data-hash="<?= htmlspecialchars($c['qr_hash']) ?>" data-url="<?= htmlspecialchars(meditrust_leaflet_url($c['qr_hash'])) ?>"></div>
                             <div class="qx-name"><?= htmlspecialchars($c['product_name']) ?></div>
                             <div class="qx-meta"><?= htmlspecialchars(trim($c['dosage_form'] . ' ' . $c['strength'])) ?></div>
                             <div class="qx-exp">EXP <?= htmlspecialchars($c['expiry_date'] ?: 'not set') ?></div>
@@ -277,7 +278,7 @@ $code_count = count($codes);
     <script>
         document.querySelectorAll('.qr[data-hash]').forEach(function (el) {
             new QRCode(el, {
-                text: el.getAttribute('data-hash'),
+                text: el.getAttribute('data-url') || el.getAttribute('data-hash'),
                 width: 148,
                 height: 148,
                 correctLevel: QRCode.CorrectLevel.M

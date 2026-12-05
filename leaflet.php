@@ -4,6 +4,7 @@ date_default_timezone_set('Africa/Cairo');
 session_start();
 require 'backend/db.php';
 require 'backend/verdict.php';
+require 'backend/links.php';
 
 $hash = isset($_GET['hash']) ? trim((string) $_GET['hash']) : '';
 $legacy_id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
@@ -969,10 +970,10 @@ $lang_qs = $found ? 'hash=' . urlencode((string) $qr['qr_hash']) : '';
         // ---- print sheet: QR of this code, plus the print date line ----
         (function () {
             var qrEl = document.getElementById('printQr');
-            var qrHash = <?= json_encode($found ? (string) $qr['qr_hash'] : '') ?>;
-            if (qrEl && qrHash && window.QRCode) {
+            var qrTarget = <?= json_encode($found ? meditrust_leaflet_url($qr['qr_hash']) : '') ?>;
+            if (qrEl && qrTarget && window.QRCode) {
                 try {
-                    new QRCode(qrEl, { text: qrHash, width: 512, height: 512, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+                    new QRCode(qrEl, { text: qrTarget, width: 512, height: 512, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
                 } catch (e) {}
             }
             var stamp = document.getElementById('printStamp');

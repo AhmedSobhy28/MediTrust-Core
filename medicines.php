@@ -8,6 +8,55 @@ if (!isset($_SESSION['is_admin'])) {
 }
 require 'backend/db.php';
 
+$notice = '';
+$notice_bad = false;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['action']) ? $_POST['action'] : '') === 'delete_medicine') {
+    $csrf_ok = !empty($_SESSION['med_delete_token']) && isset($_POST['csrf']) && hash_equals($_SESSION['med_delete_token'], (string) $_POST['csrf']);
+    if (!$csrf_ok) {
+        $notice = 'That delete request was not recognised. Reload the page and try again.';
+        $notice_bad = true;
+    } else {
+        $delete_id = isset($_POST['medicine_id']) ? (int) $_POST['medicine_id'] : 0;
+        try {
+            $find = $pdo->prepare("SELECT product_name FROM medicines WHERE id = ? LIMIT 1");
+            $find->execute([$delete_id]);
+            $found = $find->fetch(PDO::FETCH_ASSOC);
+            if (!$found) {
+                $notice = 'That medicine is already gone.';
+                $notice_bad = true;
+            } else {
+                $delete_name = (string) $found['product_name'];
+                // A reminder belongs to a patient, so a medicine someone still takes is not ours to remove.
+                $rem = $pdo->prepare("SELECT COUNT(*) FROM reminders WHERE medicine_id = ?");
+                $rem->execute([$delete_id]);
+                $rem_count = (int) $rem->fetchColumn();
+                if ($rem_count > 0) {
+                    $notice = $delete_name . ' still has ' . $rem_count . ' patient reminder' . ($rem_count === 1 ? '' : 's') . ' pointing at it, so nothing was deleted. Clear those reminders first.';
+                    $notice_bad = true;
+                } else {
+                    $pdo->beginTransaction();
+                    $pdo->prepare("DELETE FROM scan_history WHERE qr_code_id IN (SELECT id FROM qr_codes WHERE medicine_id = ?)")->execute([$delete_id]);
+                    $pdo->prepare("DELETE FROM qr_codes WHERE medicine_id = ?")->execute([$delete_id]);
+                    $pdo->prepare("DELETE FROM medicines WHERE id = ?")->execute([$delete_id]);
+                    $pdo->commit();
+                    $notice = $delete_name . ' deleted, with its QR code and its scan rows.';
+                }
+            }
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            error_log('MediTrust medicine delete failed: ' . $e->getMessage());
+            $notice = 'Could not delete that medicine: ' . $e->getMessage();
+            $notice_bad = true;
+        }
+    }
+}
+
+if (empty($_SESSION['med_delete_token'])) {
+    $_SESSION['med_delete_token'] = bin2hex(random_bytes(16));
+}
+$csrf_delete = $_SESSION['med_delete_token'];
+
 $medicines = $pdo->query(
     "SELECT m.id, m.product_name, COUNT(s.id) AS scans
        FROM medicines m
@@ -165,6 +214,18 @@ foreach ($medicines as $row) { $total_scans += (int) $row['scans']; }
         body.dark-mode .state-icon.bad { background: rgba(239,68,68,0.16); color: #f87171; }
         body.dark-mode .card-sub { border-top-color: rgba(255,255,255,0.09); }
         @media (max-width: 700px) { .stat-grid { grid-template-columns: 1fr 1fr; } }
+
+        /* ---- delete control ---- */
+        .row-del { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
+                   border: 1px solid rgba(220,38,38,0.28); background: transparent; color: #b91c1c; cursor: pointer; transition: .2s; }
+        .row-del:hover { background: rgba(220,38,38,0.10); border-color: rgba(220,38,38,0.5); }
+        body.dark-mode .row-del { color: #fca5a5; border-color: rgba(248,113,113,0.32); }
+        body.dark-mode .row-del:hover { background: rgba(248,113,113,0.14); }
+        .notice { display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-radius: 12px; font-size: 14px; margin-bottom: 18px; }
+        .notice.ok { background: rgba(16,185,129,0.12); color: #0e7490; border: 1px solid rgba(16,185,129,0.30); }
+        .notice.bad { background: rgba(220,38,38,0.10); color: #b91c1c; border: 1px solid rgba(220,38,38,0.28); }
+        body.dark-mode .notice.ok { color: #6ee7b7; }
+        body.dark-mode .notice.bad { color: #fca5a5; }
 </style>
 </head>
 <body>
@@ -192,6 +253,10 @@ foreach ($medicines as $row) { $total_scans += (int) $row['scans']; }
             <div class="eyebrow">Admin Console</div>
             <h2>Medicines</h2>
             <p class="sub">Registered medicines and how often each one has been scanned.</p>
+
+            <?php if ($notice !== ''): ?>
+                <div class="notice <?= $notice_bad ? 'bad' : 'ok' ?>"><i class="fa-solid <?= $notice_bad ? 'fa-triangle-exclamation' : 'fa-circle-check' ?>"></i> <?= htmlspecialchars($notice) ?></div>
+            <?php endif; ?>
             <div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
                 <a href="qr_export.php" class="btn-link" style="display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px;"><i class="fa-solid fa-print"></i> Print QR codes</a>
             </div>
@@ -217,7 +282,7 @@ foreach ($medicines as $row) { $total_scans += (int) $row['scans']; }
                 <div class="table-wrap">
                     <table class="data">
                         <thead>
-                            <tr><th>#</th><th>Medicine</th><th style="text-align:right;">Scans</th></tr>
+                            <tr><th>#</th><th>Medicine</th><th style="text-align:right;">Scans</th><th style="text-align:right;">Delete</th></tr>
                         </thead>
                         <tbody>
                             <?php $i = 0; foreach ($medicines as $row): $i++; ?>
@@ -225,6 +290,14 @@ foreach ($medicines as $row) { $total_scans += (int) $row['scans']; }
                                     <td class="mono muted"><?= $i ?></td>
                                     <td><?= htmlspecialchars($row['product_name']) ?></td>
                                     <td class="mono" style="text-align:right;"><?= (int) $row['scans'] ?></td>
+                                    <td style="text-align:right;">
+                                        <form method="POST" action="medicines.php" style="display:inline;margin:0;" onsubmit='return confirm(<?= json_encode('Delete ' . $row['product_name'] . "?\n\nThis removes the medicine, its QR code and its scan rows. It cannot be undone.") ?>);'>
+                                            <input type="hidden" name="action" value="delete_medicine">
+                                            <input type="hidden" name="medicine_id" value="<?= (int) $row['id'] ?>">
+                                            <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf_delete) ?>">
+                                            <button type="submit" class="row-del" title="Delete <?= htmlspecialchars($row['product_name']) ?>" aria-label="Delete <?= htmlspecialchars($row['product_name']) ?>"><i class="fa-solid fa-trash"></i></button>
+                                        </form>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -233,6 +306,7 @@ foreach ($medicines as $row) { $total_scans += (int) $row['scans']; }
                                 <td></td>
                                 <td>Total scans across all medicines</td>
                                 <td class="mono" style="text-align:right;"><?= $total_scans ?></td>
+                                <td></td>
                             </tr>
                         </tfoot>
                     </table>
