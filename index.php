@@ -10,6 +10,9 @@
     
     <script src="https://unpkg.com/html5-qrcode"></script>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <style>
@@ -202,6 +205,54 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
             .btn-icon { width: 38px; height: 38px; flex: 0 0 auto; }
         }
         @media (max-width: 420px) { .trust-badge { font-size: 11.5px; padding: 6px 10px; gap: 6px; } }
+/* ---- design refresh ---- */
+        body { font-family: 'Space Grotesk', system-ui, sans-serif; background: linear-gradient(180deg, #eef3f8 0%, #e2e9f1 100%); }
+        body::before, body::after { content: ""; position: fixed; border-radius: 50%; filter: blur(90px); z-index: -1; pointer-events: none; }
+        body::before { width: 420px; height: 420px; background: rgba(56,189,248,0.22); top: -120px; left: -100px; }
+        body::after { width: 380px; height: 380px; background: rgba(45,212,191,0.20); bottom: -120px; right: -100px; }
+        .header { background: rgba(255,255,255,0.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid rgba(15,23,42,0.08); box-shadow: none; }
+        .logo-tagline { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
+        .scanner-card { position: relative; background: rgba(255,255,255,0.62); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(15,23,42,0.10); border-radius: 24px; box-shadow: 0 18px 50px rgba(15,23,42,0.08); padding-top: 34px; overflow: hidden; }
+        .scanner-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #22d3ee, #34d399); }
+        .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #0e7490; margin-bottom: 10px; }
+        .scanner-card h2 { font-size: 30px; letter-spacing: -0.025em; font-weight: 700; }
+        .scanner-card p { font-size: 14.5px; }
+        .trust-badge { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; letter-spacing: 0.02em; background: rgba(14,116,144,0.08); color: #0e7490; border: 1px solid rgba(14,116,144,0.28); }
+        .trust-badge .pulse { width: 7px; height: 7px; border-radius: 50%; background: #10b981; box-shadow: 0 0 0 0 rgba(16,185,129,0.7); animation: pu 2s infinite; }
+        @keyframes pu { 70% { box-shadow: 0 0 0 8px rgba(16,185,129,0); } 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); } }
+        #reader { outline: 1.5px dashed rgba(14,116,144,0.30); outline-offset: 7px; border-color: rgba(15,23,42,0.08) !important; }
+        .how-step { background: rgba(255,255,255,0.62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(15,23,42,0.09); border-radius: 20px; box-shadow: 0 10px 30px rgba(15,23,42,0.05); }
+        .how-num { background: linear-gradient(135deg, #0e7490, #10b981); }
+        .how-title { font-size: 15px; letter-spacing: -0.01em; }
+        .footer { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; letter-spacing: 0.02em; border-top: 1px solid rgba(15,23,42,0.08); background: rgba(255,255,255,0.45); }
+        .footer-about { font-family: 'Space Grotesk', sans-serif; font-size: 12.5px; letter-spacing: 0; }
+        .btn-scan, .btn-reminders, .btn-logout, .btn-admin { font-family: 'Space Grotesk', sans-serif; }
+        body.dark-mode { background: #0B0B0C; color: #F4F4F5; }
+        body.dark-mode::before { background: rgba(34,211,238,0.16); }
+        body.dark-mode::after { background: rgba(52,211,153,0.14); }
+        body.dark-mode .header { background: rgba(11,11,12,0.72); border-bottom-color: rgba(255,255,255,0.09); }
+        body.dark-mode .scanner-card, body.dark-mode .how-step { background: #141416; border-color: rgba(255,255,255,0.09); box-shadow: 0 18px 50px rgba(0,0,0,0.45); }
+        body.dark-mode .scanner-card h2, body.dark-mode .how-title { color: #F4F4F5; }
+        body.dark-mode .scanner-card p, body.dark-mode .how-text { color: #A1A1AA; }
+        body.dark-mode .eyebrow { color: #22d3ee; }
+        body.dark-mode .trust-badge { background: rgba(34,211,238,0.10); color: #67e8f9; border-color: rgba(34,211,238,0.28); }
+        body.dark-mode #reader { background: #1b1b1f !important; border-color: rgba(255,255,255,0.09) !important; outline-color: rgba(34,211,238,0.30); }
+        body.dark-mode .footer { background: transparent; border-top-color: rgba(255,255,255,0.09); color: #A1A1AA; }
+        body.dark-mode .footer-about { color: #A1A1AA; }
+        body.dark-mode #reader img { filter: invert(1) brightness(1.15); }
+        body.dark-mode .btn-icon { background: #1b1b1f; border-color: rgba(255,255,255,0.09); color: #F4F4F5; }
+    
+        /* ---- v4: layout balance ---- */
+        .main-container { display: flex; flex-direction: column; padding: 34px 20px 40px; }
+        .main-container > .scanner-card { margin-top: auto; }
+        .main-container > .how-strip { margin-bottom: auto; }
+        @media (max-width: 600px) { .main-container { padding: 20px 16px 28px; } }
+        /* ---- v4: secondary action inside the scanner ---- */
+        #html5-qrcode-anchor-scan-type-change { display: inline-flex; align-items: center; justify-content: center; margin-top: 16px; padding: 11px 24px; border-radius: 999px; border: 1px solid rgba(14,116,144,0.28); background: rgba(255,255,255,0.92); color: #0e7490; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 14px; font-weight: 600; text-decoration: none !important; cursor: pointer; box-shadow: 0 2px 10px rgba(15,23,42,0.05); transition: border-color .2s, background .2s, box-shadow .2s, transform .2s; }
+        #html5-qrcode-anchor-scan-type-change:hover { border-color: #22d3ee; background: #ecfeff; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(14,116,144,0.15); }
+        #html5-qrcode-button-file-selection { padding: 10px 20px; border-radius: 999px; border: 1px solid rgba(14,116,144,0.28); background: rgba(255,255,255,0.92); color: #0e7490; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+        body.dark-mode #html5-qrcode-anchor-scan-type-change, body.dark-mode #html5-qrcode-button-file-selection { background: #1b1b1f; color: #67e8f9; border-color: rgba(34,211,238,0.28); box-shadow: none; }
+        body.dark-mode #html5-qrcode-anchor-scan-type-change:hover { background: rgba(34,211,238,0.12); }
     </style>
 </head>
 <body>
@@ -248,10 +299,11 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
 
     <main class="main-container">
         <div class="scanner-card">
+            <div class="eyebrow">Medicine verification</div>
             <h2>Verify Your Medicine</h2>
             <p>Scan the QR code on the packaging to verify authenticity and access smart leaflets.</p>
 
-            <div class="trust-badge"><i class="fa-solid fa-shield-halved"></i> Checked against registered records</div>
+            <div class="trust-badge"><span class="pulse"></span><i class="fa-solid fa-shield-halved"></i> Checked against registered records</div>
             <div id="reader"></div>
         </div>
 
