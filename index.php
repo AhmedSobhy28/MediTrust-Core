@@ -480,19 +480,19 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
             })
             .then(data => {
                 if (data.status === 'Counterfeit' || data.status === 'Dangerous') {
-                    window.location.href = 'scan_alert.php?status=' + encodeURIComponent(data.status) + '&msg=' + encodeURIComponent(data.message) + '&hash=' + encodeURIComponent(payload) + '&count=' + data.scan_count;
+                    window.location.href = 'scan_alert.php?hash=' + encodeURIComponent(payload);
                 } 
                 else if (data.status === 'Safe' || data.status === 'Expired' || data.status === 'Suspicious') {
                     // التوجيه لصفحة النتيجة الخضراء الأول
                     window.location.href = 'scan_result.php?id=' + data.medicine_id;
                 }
                 else {
-                    window.location.href = 'scan_alert.php?status=' + encodeURIComponent(data.status || 'DANGEROUS') + '&msg=' + encodeURIComponent(data.message || 'Unknown Product. Possible Counterfeit Product.') + '&hash=' + encodeURIComponent(payload) + '&count=' + (data.scan_count || currentScanCount);
+                    window.location.href = 'scan_alert.php?err=1&hash=' + encodeURIComponent(payload);
                 }
             })
             .catch(error => {
                 console.error('Error:', error);
-                window.location.href = 'scan_alert.php?status=System Error&msg=Unrecognized format or connection error.&hash=' + encodeURIComponent(payload) + '&count=' + currentScanCount;
+                window.location.href = 'scan_alert.php?err=1&hash=' + encodeURIComponent(payload);
             });
         }
 

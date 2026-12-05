@@ -3,14 +3,69 @@
 date_default_timezone_set('Africa/Cairo');
 $scan_time = date('d M Y - h:i A');
 
-// استلام البيانات من الرابط اللي جاي من الـ Scanner
-$status_title = isset($_GET['status']) ? htmlspecialchars($_GET['status']) : 'DANGEROUS';
-$alert_msg = isset($_GET['msg']) ? htmlspecialchars($_GET['msg']) : 'Unknown Product. Possible Counterfeit Product.';
-$scanned_hash = isset($_GET['hash']) ? htmlspecialchars($_GET['hash']) : 'Unrecognized Hash';
-$scan_count = isset($_GET['count']) ? (int)$_GET['count'] : 1; // استلام العداد
+require_once 'backend/db.php';
+require_once 'backend/links.php';
 
-// تحديد اللون: لو فيه كلمة Suspicious يقلب أصفر محمر (Amber)
-$is_suspicious = (stripos($status_title, 'Suspicious') !== false);
+// مفيش أي نص جاي من اللينك بيتعرض هنا، كله بيتقرأ من الداتا بيز
+// عشان محدش يقدر يبعت لينك فيه تحذير مغشوش بكلام من عنده
+$hash = meditrust_hash_from_payload(isset($_GET['hash']) ? $_GET['hash'] : '');
+$system_error = isset($_GET['err']);
+$unknown_id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+
+$status_title = 'DANGEROUS';
+$alert_msg = 'Unknown Product. Possible Counterfeit Product.';
+$scanned_hash = ($hash !== '') ? $hash : 'Unrecognized Hash';
+$scan_count = 1;
+
+if ($system_error) {
+    // الخطأ جاي من السيرفر مش من كود اتقرأ
+    $status_title = 'System Error';
+    $alert_msg = 'Unrecognized format or connection error.';
+} elseif ($hash !== '') {
+    try {
+        $stmt = $pdo->prepare("SELECT id, medicine_id FROM qr_codes WHERE qr_hash = ? LIMIT 1");
+        $stmt->execute([$hash]);
+        $qr_row = $stmt->fetch();
+
+        if (!$qr_row) {
+            // الكود مش متسجل خالص
+            $status_title = 'Counterfeit';
+            $alert_msg = 'This product is NOT registered in our database. Possible counterfeit - do not use.';
+            $cnt = $pdo->prepare("SELECT COUNT(*) FROM unknown_scans WHERE qr_hash = ?");
+            $cnt->execute([$hash]);
+            $scan_count = max(1, (int) $cnt->fetchColumn());
+        } else {
+            // الكود متسجل، فلو وصلنا للصفحة دي يبقى فيه شك في مكان المسح بس
+            $chk = $pdo->prepare("SELECT COUNT(*) FROM scan_history WHERE qr_code_id = ? AND ip_address <> ? AND scan_timestamp >= (NOW() - INTERVAL 24 HOUR)");
+            $chk->execute([(int) $qr_row['id'], isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '']);
+            if ((int) $chk->fetchColumn() === 0) {
+                // مفيش شك حقيقي، يبقى مينفعش نعرض تحذير
+                header('Location: scan_result.php?id=' . (int) $qr_row['medicine_id']);
+                exit;
+            }
+            $status_title = 'Suspicious';
+            $alert_msg = 'This code was scanned from a different location in the last 24 hours. Check the box before use.';
+            $cnt = $pdo->prepare("SELECT COUNT(*) FROM scan_history WHERE qr_code_id = ?");
+            $cnt->execute([(int) $qr_row['id']]);
+            $scan_count = max(1, (int) $cnt->fetchColumn());
+        }
+    } catch (Throwable $e) {
+        error_log('MediTrust scan_alert lookup failed: ' . $e->getMessage());
+        $status_title = 'System Error';
+        $alert_msg = 'The verification service is busy. Please scan again.';
+    }
+} elseif ($unknown_id > 0) {
+    // scan_result مالقاش دوا بالـ id ده
+    $status_title = 'Counterfeit';
+    $alert_msg = 'This product is NOT registered in our database. Possible counterfeit - do not use.';
+} else {
+    // مفيش أي مرجع نعرض عليه تحذير
+    header('Location: index.php');
+    exit;
+}
+
+// تحديد اللون: لو الحالة Suspicious يقلب أصفر محمر (Amber)
+$is_suspicious = ($status_title === 'Suspicious');
 $theme_class = $is_suspicious ? 'theme-suspicious' : 'theme-danger';
 ?>
 <!DOCTYPE html>
