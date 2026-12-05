@@ -177,7 +177,6 @@ $reminders = $stmt_list->fetchAll();
         .rem-actions { display: flex; gap: 15px; align-items: center; }
         .btn-action { background: transparent; border: none; font-size: 18px; cursor: pointer; transition: 0.3s; padding: 0; }
         
-        /* 🚀 أيقونة التعديل الجديدة */
         .btn-edit { color: var(--pharma-blue); }
         .btn-edit:hover { color: #2563eb; transform: scale(1.2); }
         body.dark-mode .btn-edit { color: #60a5fa; }
@@ -357,9 +356,6 @@ $reminders = $stmt_list->fetchAll();
             themeIcon.className = 'fa-solid fa-sun';
         }
 
-        // ==========================================
-        // 🚀 نظام التعديل (Edit Logic)
-        // ==========================================
         function editReminder(id, medId, dose, time, days) {
             document.getElementById('reminder_id').value = id;
             document.getElementById('medicine_id').value = medId;
@@ -397,9 +393,6 @@ $reminders = $stmt_list->fetchAll();
             document.getElementById('cancelEditBtn').style.display = 'none';
         }
 
-        // ==========================================
-        // 🚀 نظام التنبيهات الذكي (Alarms)
-        // ==========================================
         
         // دالة تشغيل الإشعار والصوت
         function triggerAlarm(title, bodyText) {
@@ -429,7 +422,6 @@ $reminders = $stmt_list->fetchAll();
             }
         }
 
-        // 🚀 الـ Tracker اللي بيراقب الساعة كل 30 ثانية
         setInterval(() => {
             const now = new Date();
             let currentHours = String(now.getHours()).padStart(2, '0');
