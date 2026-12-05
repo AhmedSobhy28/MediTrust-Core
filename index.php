@@ -1,3 +1,4 @@
+<?php session_start(); ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -105,6 +106,30 @@
             box-shadow: 0 10px 20px rgba(245, 158, 11, 0.2);
         }
         .btn-reminders:hover i { animation: ring-bell 0.6s ease-in-out infinite; }
+            /* تصميم زرار تسجيل الخروج (Logout) */
+.btn-logout { 
+    background-color: transparent; 
+    border: 2px solid #ef4444; 
+    color: #ef4444; 
+    text-decoration: none; 
+    padding: 6px 14px; 
+    border-radius: 8px; 
+    font-size: 14px; 
+    font-weight: 600; 
+    display: flex; 
+    align-items: center; 
+    gap: 6px; 
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+}
+.btn-logout:hover { 
+    background-color: #ef4444; 
+    color: white; 
+    transform: translateY(-4px); 
+    box-shadow: 0 10px 20px rgba(239, 68, 68, 0.2); 
+}
+/* تنسيقه في الوضع الليلي */
+body.dark-mode .btn-logout { color: #f87171; border-color: #f87171; }
+body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-shadow: 0 10px 20px rgba(239, 68, 68, 0.3); }
 
         body.dark-mode .btn-reminders { color: #fbbf24; border-color: #fbbf24; }
         body.dark-mode .btn-reminders:hover { background-color: #f59e0b; color: white; box-shadow: 0 10px 20px rgba(245, 158, 11, 0.3); }
@@ -136,47 +161,13 @@
         #reader video { width: 100% !important; border-radius: 14px; object-fit: cover; }
         #reader button { background: var(--gradient-primary) !important; color: white !important; border: none !important; padding: 10px 20px !important; border-radius: 8px !important; font-family: 'Poppins', sans-serif !important; font-weight: 600; margin: 10px 0; transition: 0.3s; }
 
-        /* الأقسام والتيم */
-        .section-title { font-size: 22px; color: var(--text-dark); margin-bottom: 30px; margin-top: 20px; text-align: center; font-weight: 700; }
-        .team-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 40px; }
-        .supervisor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 40px; }
-        
-        .person-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 25px 10px 15px 10px; text-align: center; position: relative; z-index: 1; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        .person-card:hover { transform: translateY(-8px); border-color: var(--secure-green); box-shadow: 0 10px 20px rgba(22, 163, 74, 0.1); }
-        
-        .img-placeholder { width: 50px; height: 50px; background: transparent; border-radius: 50%; margin: 0 auto 10px auto; display: flex; align-items: center; justify-content: center; font-size: 20px; color: var(--pharma-blue); border: 2px dashed var(--pharma-blue); transition: 0.3s; }
-        .person-card:hover .img-placeholder { background: var(--gradient-primary); border-color: transparent; color: white; }
-        
-        /* 🚀 الكلاس الجديد الخاص بصور التيم */
-        .team-photo {
-            width: 100%;
-            height: 100%;
-            object-fit: cover; /* بيضمن إن الصورة تملأ الدايرة من غير ما تتمط */
-            border-radius: 50%;
-            padding: 2px; /* مسافة بسيطة بتخلي الـ Hover Gradient يظهر كبرواز ملون حوالين الصورة */
-            box-sizing: border-box;
-            transition: 0.3s;
-        }
-        .person-card:hover .team-photo {
-            transform: scale(1.05); /* زووم بسيط للصورة مع الـ Hover بيدي إحساس احترافي */
-        }
-        
-        .person-name { font-size: 13px; font-weight: 700; color: var(--text-dark); margin: 0; }
-        .supervisor-name { font-size: 14px; font-weight: 800; margin: 0; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        
-        .role-badge { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); z-index: -1; background: var(--gradient-primary); color: white; font-size: 11px; font-weight: 700; padding: 6px 16px; border-radius: 20px; box-shadow: 0 0 15px rgba(22, 163, 74, 0.5); opacity: 0; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        .person-card:hover .role-badge { top: -16px; opacity: 1; }
-        .badge-leader { background: #f59e0b; box-shadow: 0 0 15px #f59e0b; color: #fff; }
-        .badge-supervisor { background: var(--gradient-primary); box-shadow: 0 0 15px rgba(22, 163, 74, 0.4); color: #fff; }
-
         /* الفوتر الموحد */
         .footer { text-align: center; padding: 25px; margin-top: auto; font-size: 13px; font-weight: 600; color: var(--text-gray); border-top: 1px solid var(--border-color); }
         .footer .f-pharma { color: var(--logo-text-pharma); transition: color 0.3s; }
         .footer .f-secure { color: var(--secure-green); transition: color 0.3s; }
 
         /* استجابة الموبايل */
-        @media (max-width: 900px) { .team-grid { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 600px) { .team-grid { grid-template-columns: repeat(2, 1fr); } .supervisor-grid { grid-template-columns: 1fr; } .header { flex-direction: column; } }
+        @media (max-width: 600px) { .header { flex-direction: column; } }
     </style>
 </head>
 <body>
@@ -191,9 +182,25 @@
         </a>
         <div class="header-right">
             <a href="index.php" class="btn-scan"><i class="fa-solid fa-qrcode"></i> Scan</a>
-            <a href="add_med.php" class="btn-admin"><i class="fa-solid fa-capsules"></i> Add Drug</a>
-            <a href="reminders.php" class="btn-reminders"><i class="fa-solid fa-bell"></i> Reminders</a>
-            <button class="btn-icon" id="themeToggle" onclick="toggleTheme()"><i class="fa-solid fa-moon" id="themeIcon"></i></button>
+            
+            <?php 
+            // زرار إضافة الدواء يظهر للـ VIP فقط
+            if (isset($_SESSION['role']) && $_SESSION['role'] === 'vip'): 
+            ?>
+                <a href="add_med.php" class="btn-admin"><i class="fa-solid fa-capsules"></i> Add Drug</a>
+            <?php endif; ?>
+
+            <?php 
+            // لو المستخدم مسجل دخول (سواء مريض أو دكتور)، نظهرله التنبيهات وزرار الخروج
+            if (isset($_SESSION['user_id'])): 
+            ?>
+                <a href="reminders.php" class="btn-reminders"><i class="fa-solid fa-bell"></i> Reminders</a>
+                <a href="logout.php" class="btn-logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+            <?php else: ?>
+                <a href="login.php" class="btn-reminders" style="border-color: var(--pharma-blue); color: var(--pharma-blue);"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
+            <?php endif; ?>
+
+            <button class="btn-icon" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle dark mode"><i class="fa-solid fa-moon" id="themeIcon"></i></button>
         </div>
     </header>
 
@@ -204,29 +211,10 @@
             <div id="reader"></div>
         </div>
 
-        <h3 class="section-title">Meet The MediTrust Team</h3>
-        <div class="team-grid">
-            <div class="person-card"><div class="role-badge badge-leader">Leader</div><div class="img-placeholder"><img src="image/Nada.png" alt="Nada" class="team-photo"></div><p class="person-name">Nada Ahmed Said</p></div>
-            <div class="person-card"><div class="role-badge">Member</div><div class="img-placeholder"><img src="image/Fatma.png" alt="Fatma" class="team-photo"></div><p class="person-name">Fatma Ragab Mohamed</p></div>
-            <div class="person-card"><div class="role-badge">Member</div><div class="img-placeholder"><img src="image/Monica.png" alt="Monica" class="team-photo"></div><p class="person-name">Monica Moheb Gerges</p></div>
-            <div class="person-card"><div class="role-badge">Member</div><div class="img-placeholder"><img src="image/Rewan.png" alt="Rewan" class="team-photo"></div><p class="person-name">Rewan Ramadan Khamis</p></div>
-            
-            <div class="person-card"><div class="role-badge">Member</div><div class="img-placeholder"><img src="image/Martina.png" alt="Martina" class="team-photo"></div><p class="person-name">Martina Ayman</p></div>
-            <div class="person-card"><div class="role-badge">Member</div><div class="img-placeholder"><img src="image/Manar.png" alt="Manar" class="team-photo"></div><p class="person-name">Manar Salama</p></div>
-            <div class="person-card"><div class="role-badge">Member</div><div class="img-placeholder"><img src="image/Malak.png" alt="Malak" class="team-photo"></div><p class="person-name">Malak Ahmed</p></div>
-            <div class="person-card"><div class="role-badge">Member</div><div class="img-placeholder"><img src="image/Osama.png" alt="Osama" class="team-photo"></div><p class="person-name">Osama Helal</p></div>
-        </div>
-
-        <h3 class="section-title">Supervised By</h3>
-        <div class="supervisor-grid">
-            <div class="person-card"><div class="role-badge badge-supervisor">Supervisor</div><div class="img-placeholder"><img src="image/Dr_Osama.png" alt="Dr. Osama" class="team-photo"></div><p class="supervisor-name">Dr. Osama El-Nahhas</p></div>
-            <div class="person-card"><div class="role-badge badge-supervisor">Supervisor</div><div class="img-placeholder"><img src="image/Dr_Radwa.png" alt="Dr. Radwa" class="team-photo"></div><p class="supervisor-name">Dr. Radwa Radi</p></div>
-            <div class="person-card"><div class="role-badge badge-supervisor">Supervisor</div><div class="img-placeholder"><img src="image/Eng_Mohamed.png" alt="Eng. Mohamed" class="team-photo"></div><p class="supervisor-name">Eng. Mohamed Said</p></div>
-        </div>
     </main>
 
     <footer class="footer">
-        Made by <span class="f-pharma">Medi</span><span class="f-secure">Trust</span> Team © 2026
+        Made by <span class="f-pharma">Medi</span><span class="f-secure">Trust</span> Team © <?php echo date('Y'); ?>
     </footer>
 
     <script>
