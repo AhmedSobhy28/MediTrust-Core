@@ -139,8 +139,32 @@ $theme_class = $is_suspicious ? 'theme-suspicious' : 'theme-danger';
         .btn-home:hover { background: var(--border-color); }
 
         @media (max-width: 600px) { .header { flex-direction: column; gap: 15px;} }
+            /* pnav */
+        .pnav { display:inline-flex; align-items:center; gap:6px; text-decoration:none; padding:6px 14px; border-radius:8px;
+                font-size:14px; font-weight:600; border:2px solid var(--secure-green); color:var(--secure-green); transition:.25s; }
+        .pnav:hover { background:var(--secure-green); color:#0B0B0C; }
+        .pnav-warn { border-color:#f59e0b; color:#f59e0b; }
+        .pnav-warn:hover { background:#f59e0b; color:#0B0B0C; }
+        .pnav-out { border-color:#ef4444; color:#ef4444; }
+        .pnav-out:hover { background:#ef4444; color:#fff; }
+    
+        @media (max-width: 640px) {
+            .header { flex-wrap: wrap !important; row-gap: 10px; }
+            .header-right { width: 100%; justify-content: flex-end; flex-wrap: wrap; gap: 8px !important; }
+            .pnav { padding: 5px 10px !important; font-size: 12.5px !important; }
+            .pnav i { font-size: 12px !important; }
+        }
     </style>
-</head>
+<style>/* state-glow */
+@keyframes alert-glow-red { 0%, 100% { box-shadow: 0 18px 50px rgba(239,68,68,0.16), 0 0 0 0 rgba(239,68,68,0); border-color: rgba(239,68,68,0.30); } 50% { box-shadow: 0 18px 50px rgba(239,68,68,0.28), 0 0 26px 3px rgba(239,68,68,0.32); border-color: rgba(239,68,68,0.62); } }
+@keyframes alert-glow-amber { 0%, 100% { box-shadow: 0 18px 50px rgba(245,158,11,0.16), 0 0 0 0 rgba(245,158,11,0); border-color: rgba(245,158,11,0.30); } 50% { box-shadow: 0 18px 50px rgba(245,158,11,0.28), 0 0 26px 3px rgba(245,158,11,0.32); border-color: rgba(245,158,11,0.62); } }
+.verification-card { animation: alert-glow-red 2.4s ease-in-out infinite; border-color: rgba(239,68,68,0.30); }
+body.theme-warning .verification-card { animation: alert-glow-amber 2.4s ease-in-out infinite; border-color: rgba(245,158,11,0.30); }
+@media (prefers-reduced-motion: reduce) {
+  .verification-card { animation: none; box-shadow: 0 18px 50px rgba(239,68,68,0.20), 0 0 20px 2px rgba(239,68,68,0.22); border-color: rgba(239,68,68,0.55); }
+  body.theme-warning .verification-card { animation: none; box-shadow: 0 18px 50px rgba(245,158,11,0.20), 0 0 20px 2px rgba(245,158,11,0.24); border-color: rgba(245,158,11,0.55); }
+}
+</style></head>
 <body class="<?= $theme_class ?>">
 
     <header class="header">
@@ -152,6 +176,10 @@ $theme_class = $is_suspicious ? 'theme-suspicious' : 'theme-danger';
             </div>
         </a>
         <div class="header-right">
+            <a href="index.php" class="pnav"><i class="fa-solid fa-qrcode"></i> Scan</a>
+            <a href="my_scans.php" class="pnav"><i class="fa-solid fa-clock-rotate-left"></i> My scans</a>
+            <a href="reminders.php" class="pnav pnav-warn"><i class="fa-solid fa-bell"></i> Reminders</a>
+            <a href="logout.php" class="pnav pnav-out"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
             <button class="btn-icon" id="themeToggle" onclick="toggleTheme()"><i class="fa-solid fa-moon" id="themeIcon"></i></button>
         </div>
     </header>

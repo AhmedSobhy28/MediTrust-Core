@@ -6,6 +6,12 @@ if (!isset($_SESSION['user_id'])) {
     exit();
 }
 
+// صفحة التذكيرات للمرضى بس - حساب الدكتور بيترجع للوحة التحكم
+if (isset($_SESSION['role']) && $_SESSION['role'] === 'vip') {
+    header("Location: admin_dashboard.php");
+    exit();
+}
+
 require 'backend/db.php';
 
 $dayNames = ['0'=>'Sun', '1'=>'Mon', '2'=>'Tue', '3'=>'Wed', '4'=>'Thu', '5'=>'Fri', '6'=>'Sat'];
@@ -22,12 +28,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_reminder'])) {
     if (!empty($medicine_id) && !empty($dose_amount) && !empty($reminder_time)) {
         if ($reminder_id > 0) {
             // تحديث تذكير موجود (Edit)
-            $stmt = $pdo->prepare("UPDATE reminders SET medicine_id = :med, dose_amount = :dose, reminder_time = :time, days_of_week = :days WHERE id = :id");
-            $stmt->execute(['med' => $medicine_id, 'dose' => $dose_amount, 'time' => $reminder_time, 'days' => $days_selected, 'id' => $reminder_id]);
+            $stmt = $pdo->prepare("UPDATE reminders SET medicine_id = :med, dose_amount = :dose, reminder_time = :time, days_of_week = :days WHERE id = :id AND user_id = :uid");
+            $stmt->execute(['med' => $medicine_id, 'dose' => $dose_amount, 'time' => $reminder_time, 'days' => $days_selected, 'id' => $reminder_id, 'uid' => $_SESSION['user_id']]);
         } else {
             // إضافة تذكير جديد (Add)
-            $stmt = $pdo->prepare("INSERT INTO reminders (medicine_id, dose_amount, reminder_time, days_of_week) VALUES (:med_id, :dose, :time, :days)");
-            $stmt->execute(['med_id' => $medicine_id, 'dose' => $dose_amount, 'time' => $reminder_time, 'days' => $days_selected]);
+            $stmt = $pdo->prepare("INSERT INTO reminders (user_id, medicine_id, dose_amount, reminder_time, days_of_week) VALUES (:uid, :med_id, :dose, :time, :days)");
+            $stmt->execute(['uid' => $_SESSION['user_id'], 'med_id' => $medicine_id, 'dose' => $dose_amount, 'time' => $reminder_time, 'days' => $days_selected]);
         }
         header("Location: reminders.php");
         exit;
@@ -40,9 +46,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_action'])) {
         $ids = $_POST['delete_ids'];
         $in  = str_repeat('?,', count($ids) - 1) . '?';
         
-        $sql = "DELETE FROM reminders WHERE id IN ($in)";
+        $sql = "DELETE FROM reminders WHERE user_id = ? AND id IN ($in)";
         $stmt = $pdo->prepare($sql);
-        $stmt->execute($ids);
+        $params = array_merge([$_SESSION['user_id']], array_values($ids));
+        $stmt->execute($params);
         
         header("Location: reminders.php");
         exit;
@@ -51,12 +58,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_action'])) {
 
 $medicines = $pdo->query("SELECT id, product_name FROM medicines")->fetchAll();
 // ضفنا r.medicine_id عشان نحتاجه في التعديل
-$reminders = $pdo->query("
+$stmt_list = $pdo->prepare("
     SELECT r.id, r.medicine_id, r.dose_amount, r.reminder_time, r.days_of_week, m.product_name 
     FROM reminders r 
     JOIN medicines m ON r.medicine_id = m.id 
+    WHERE r.user_id = :uid
     ORDER BY r.reminder_time ASC
-")->fetchAll();
+");
+$stmt_list->execute(['uid' => $_SESSION['user_id']]);
+$reminders = $stmt_list->fetchAll();
 ?>
 
 <!DOCTYPE html>
@@ -204,6 +214,9 @@ $reminders = $pdo->query("
         <div class="header-right">
             <a href="index.php" class="btn-scan">
                 <i class="fa-solid fa-qrcode"></i> Scan
+            </a>
+            <a href="my_scans.php" class="btn-scan">
+                <i class="fa-solid fa-clock-rotate-left"></i> My scans
             </a>
             <a href="logout.php" class="btn-logout">
                 <i class="fa-solid fa-right-from-bracket"></i> Logout

@@ -1,5 +1,11 @@
 <?php
 // بيستدعي نفس الداتا بيز اللي الموقع شغال بيها
+session_start();
+// Only the admin account may wipe the scan history.
+if (empty($_SESSION['is_admin'])) {
+    header("Location: login.php");
+    exit;
+}
 require 'backend/db.php'; 
 
 try {

@@ -1,9 +1,10 @@
 <?php
+session_start();
 // إعداد نوع المحتوى ليكون JSON لسهولة قراءته في الـ JavaScript
 header('Content-Type: application/json');
 
 // استدعاء ملف الاتصال بقاعدة البيانات
-require 'db.php';
+require __DIR__ . '/db.php';
 
 // 1. استقبال البيانات القادمة من الـ JavaScript (الكاميرا)
 $input = json_decode(file_get_contents('php://input'), true);
@@ -24,9 +25,23 @@ try {
 
     // إذا لم يتم العثور على الكود إطلاقاً (مضروب 100%)
     if(!$qr_data) {
+        // بنسجل المسحة المجهولة عشان الدكتور يشوفها في لوحة التحكم
+        $unkCount = 1;
+        try {
+            $insUnknown = $pdo->prepare("INSERT INTO unknown_scans (qr_hash, ip_address, status_result) VALUES (?, ?, 'Counterfeit')");
+            $insUnknown->execute([$qr_hash, $ip_address]);
+            $unkStmt = $pdo->prepare("SELECT COUNT(*) FROM unknown_scans WHERE qr_hash = ?");
+            $unkStmt->execute([$qr_hash]);
+            $unkCount = (int) $unkStmt->fetchColumn();
+        } catch (Throwable $e) {
+            error_log('MediTrust unknown scan log failed: ' . $e->getMessage());
+        }
+
         echo json_encode([
-            'status' => 'Dangerous', 
-            'message' => 'Unknown Product. Possible Counterfeit Product.'
+            'unknown' => true,
+            'scan_count' => $unkCount,
+            'status' => 'Counterfeit',
+            'message' => 'This product is NOT registered in our database. Possible counterfeit - do not use.'
         ]);
         exit;
     }
@@ -36,9 +51,17 @@ try {
     // 3. فحص الصلاحية (Expired Product)
     $current_date = date('Y-m-d');
     if($current_date > $qr_data['expiry_date']) { 
+        // بنسجل المسحة المنتهية كمان عشان تظهر في سجل المريض وفي العدادات
+        try {
+            $exp_user_id = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
+            $insExp = $pdo->prepare("INSERT INTO scan_history (qr_code_id, ip_address, status_result, user_id) VALUES (?,?,?,?)");
+            $insExp->execute([$qr_id, $ip_address, 'Expired', $exp_user_id]);
+        } catch (Throwable $e) {
+            error_log('MediTrust expired scan log failed: ' . $e->getMessage());
+        }
         echo json_encode([
-            'status' => 'Suspicious', // نخليه أصفر لأن الدواء أصلي بس منتهي الصلاحية
-            'message' => 'Product Expired. Do Not Use This Product.' 
+            'status' => 'Expired',
+            'message' => 'Product Expired. Do Not Use This Product.'
         ]);
         exit;
     }
@@ -54,25 +77,29 @@ try {
     // 5. تطبيق خوارزمية الحالة (Status Logic الذكية)
     // 5. تطبيق خوارزمية الحالة (Status Logic الذكية)
     $status = 'Safe';
-    $message = 'Product Verified. Authentic Product.'; 
+    $message = 'Product Verified. Authentic Product.';
 
-    // إذا تم المسح 10 مرات أو أكثر (كود مسرب ومضروب)
-    if($current_scan_number >= 10) {
-        $status = 'Dangerous'; 
-        $message = 'Excessive Scan Activity. Counterfeit or Cloned QR Detected.'; 
-    } 
-    // إذا تم المسح من 5 إلى 9 مرات (نشاط مريب)
-    elseif ($current_scan_number >= 5) {
-        $status = 'Suspicious'; 
-        $message = 'Unusual Scan Activity Detected. This QR code has been scanned multiple times.'; 
+    // عدد المسحات معلومة بس - مش بيغير الحكم
+    // إشارة الشك: نفس الكود اتمسح من IP مختلف خلال آخر 24 ساعة (مؤشر على كود مستنسخ)
+    try {
+        $anom = $pdo->prepare("SELECT COUNT(*) FROM scan_history WHERE qr_code_id = ? AND ip_address <> ? AND scan_timestamp >= (NOW() - INTERVAL 24 HOUR)");
+        $anom->execute([$qr_id, $ip_address]);
+        if ((int) $anom->fetchColumn() > 0) {
+            $status = 'Suspicious';
+            $message = 'This code was scanned from a different location in the last 24 hours. Check the box before use.';
+        }
+    } catch (Throwable $e) {
+        error_log('MediTrust anomaly check failed: ' . $e->getMessage());
     }
 
     // 6. تسجيل عملية المسح الحالية في قاعدة البيانات
-    $stmtInsert = $pdo->prepare("INSERT INTO scan_history (qr_code_id, ip_address, status_result) VALUES (:id, :ip, :status)");
+    $scan_user_id = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
+    $stmtInsert = $pdo->prepare("INSERT INTO scan_history (qr_code_id, ip_address, status_result, user_id) VALUES (:id, :ip, :status, :uid)");
     $stmtInsert->execute([
-        'id' => $qr_id,
+        'id' => $qr_data['id'],
         'ip' => $ip_address,
-        'status' => $status
+        'status' => $status,
+        'uid' => $scan_user_id
     ]);
 
     // 7. إرسال النتيجة النهائية للواجهة الأمامية
@@ -84,6 +111,7 @@ try {
     ]);
 
 } catch (PDOException $e) {
-    echo json_encode(['status' => 'Error', 'message' => 'Database error: ' . $e->getMessage()]);
+    error_log('MediTrust verify_qr failed: ' . $e->getMessage());
+    echo json_encode(['status' => 'Error', 'message' => 'The verification service is busy. Please scan again.']);
 }
 ?>
