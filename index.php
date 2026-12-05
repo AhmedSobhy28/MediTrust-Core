@@ -9,7 +9,6 @@
     <link rel="icon" type="image/png" href="logo.png">
     
     <script src="https://unpkg.com/html5-qrcode"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -40,7 +39,7 @@
             --logo-text-pharma: #f8fafc; 
         }
 
-        body { font-family: 'Poppins', sans-serif; background-color: var(--bg-light); margin: 0; padding: 0; color: var(--text-dark); display: flex; flex-direction: column; min-height: 100vh; transition: background-color 0.3s, color 0.3s; }
+        body { font-family: 'Space Grotesk', system-ui, sans-serif; background-color: var(--bg-light); margin: 0; padding: 0; color: var(--text-dark); display: flex; flex-direction: column; min-height: 100vh; transition: background-color 0.3s, color 0.3s; }
 
         /* الهيدر الموحد */
         .header { width: 100%; background: var(--card-bg); padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); box-sizing: border-box; transition: background-color 0.3s; }
@@ -162,7 +161,7 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
         .scanner-card p { margin: 0 0 25px 0; font-size: 14px; color: var(--text-gray); line-height: 1.5; }
         #reader { width: 100%; border: 2px solid var(--border-color) !important; border-radius: 16px !important; overflow: hidden; background: var(--bg-light); }
         #reader video { width: 100% !important; border-radius: 14px; object-fit: cover; }
-        #reader button { background: var(--gradient-primary) !important; color: white !important; border: none !important; padding: 10px 20px !important; border-radius: 8px !important; font-family: 'Poppins', sans-serif !important; font-weight: 600; margin: 10px 0; transition: 0.3s; }
+        #reader button { background: var(--gradient-primary) !important; color: white !important; border: none !important; padding: 10px 20px !important; border-radius: 8px !important; font-family: 'Space Grotesk', system-ui, sans-serif !important; font-weight: 600; margin: 10px 0; transition: 0.3s; }
 
         /* الفوتر الموحد */
         .footer { text-align: center; padding: 25px; margin-top: auto; font-size: 13px; font-weight: 600; color: var(--text-gray); border-top: 1px solid var(--border-color); }
@@ -480,19 +479,19 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
             })
             .then(data => {
                 if (data.status === 'Counterfeit' || data.status === 'Dangerous') {
-                    window.location.href = 'scan_alert.php?status=' + encodeURIComponent(data.status) + '&msg=' + encodeURIComponent(data.message) + '&hash=' + encodeURIComponent(payload) + '&count=' + data.scan_count;
+                    window.location.href = 'scan_alert.php?hash=' + encodeURIComponent(payload);
                 } 
                 else if (data.status === 'Safe' || data.status === 'Expired' || data.status === 'Suspicious') {
                     // التوجيه لصفحة النتيجة الخضراء الأول
                     window.location.href = 'scan_result.php?id=' + data.medicine_id;
                 }
                 else {
-                    window.location.href = 'scan_alert.php?status=' + encodeURIComponent(data.status || 'DANGEROUS') + '&msg=' + encodeURIComponent(data.message || 'Unknown Product. Possible Counterfeit Product.') + '&hash=' + encodeURIComponent(payload) + '&count=' + (data.scan_count || currentScanCount);
+                    window.location.href = 'scan_alert.php?err=1&hash=' + encodeURIComponent(payload);
                 }
             })
             .catch(error => {
                 console.error('Error:', error);
-                window.location.href = 'scan_alert.php?status=System Error&msg=Unrecognized format or connection error.&hash=' + encodeURIComponent(payload) + '&count=' + currentScanCount;
+                window.location.href = 'scan_alert.php?err=1&hash=' + encodeURIComponent(payload);
             });
         }
 

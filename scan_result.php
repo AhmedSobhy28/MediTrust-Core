@@ -15,7 +15,7 @@ $medicine = $stmt->fetch();
 
 if (!$medicine) {
     // لو الـ QR Code اتقرأ بس ملوش وجود في الداتا بيز، اطرده لصفحة الخطر الحمراء
-    header("Location: scan_alert.php?status=Counterfeit&msg=This product is NOT registered in our database.");
+    header("Location: scan_alert.php?id=" . $med_id);
     exit();
 }
 
