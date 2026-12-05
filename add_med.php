@@ -19,12 +19,24 @@ require 'backend/db.php';
 
 $is_success = false;
 $error_msg = "";
+$tr_failed = false;
+$tr_errors = [];
+$saved_without_arabic = false;
+$leaflet_ar_warn = [];
+
+// keeps whatever was typed when the form comes back after a failed translation
+$fv = function ($key, $default = '') {
+    $val = isset($_POST[$key]) ? (string) $_POST[$key] : (string) $default;
+    return htmlspecialchars($val, ENT_QUOTES);
+};
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
+        $allow_no_arabic = (isset($_POST['allow_no_arabic']) && $_POST['allow_no_arabic'] === '1');
         $leaflet_en = trim((string) ($_POST['leaflet_text_en'] ?? ''));
 
-        // Arabic is machine translated once, here, at save time. A failure never blocks the save.
+        // Arabic is machine translated once, here, at save time. Both providers are tried;
+        // if neither answers, nothing is written and the form comes back with a retry.
         $leaflet_ar = null;
         $leaflet_ar_engine = null;
         $leaflet_ar_warn = [];
@@ -41,39 +53,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $leaflet_ar_warn = isset($tr['missing_numbers']) ? $tr['missing_numbers'] : [];
             } else {
                 $leaflet_ar_engine = 'failed';
+                $tr_failed = true;
+                if (!empty($tr['lingva_error'])) { $tr_errors[] = (string) $tr['lingva_error']; }
+                if (!empty($tr['mymemory_error'])) { $tr_errors[] = (string) $tr['mymemory_error']; }
+                if (!$tr_errors) { $tr_errors[] = (string) ($tr['error'] ?? 'no provider returned Arabic'); }
             }
         } catch (Throwable $e) {
             error_log('MediTrust leaflet translation failed: ' . $e->getMessage());
             $leaflet_ar_engine = 'failed';
+            $tr_failed = true;
+            $tr_errors[] = $e->getMessage();
         }
-        $stmt = $pdo->prepare("INSERT INTO medicines (product_name, generic_name, dosage_form, strength, storage_temp, max_daily_dose, leaflet_text, leaflet_text_en, leaflet_text_ar, leaflet_text_ar_engine, media_type, media_url) VALUES (:product_name, :generic_name, :dosage_form, :strength, :storage_temp, :max_daily_dose, :leaflet_text, :leaflet_text_en, :leaflet_text_ar, :leaflet_text_ar_engine, :media_type, :media_url)");
+        if ($tr_failed && !$allow_no_arabic) {
+            // Nothing is written. The form comes back filled in, with the reason and a retry.
+        } else {
+            $stmt = $pdo->prepare("INSERT INTO medicines (product_name, generic_name, dosage_form, strength, storage_temp, max_daily_dose, leaflet_text, leaflet_text_en, leaflet_text_ar, leaflet_text_ar_engine, media_type, media_url) VALUES (:product_name, :generic_name, :dosage_form, :strength, :storage_temp, :max_daily_dose, :leaflet_text, :leaflet_text_en, :leaflet_text_ar, :leaflet_text_ar_engine, :media_type, :media_url)");
 
-        $stmt->execute([
-            ':product_name' => $_POST['product_name'],
-            ':generic_name' => $_POST['generic_name'],
-            ':dosage_form' => $_POST['dosage_form'],
-            ':strength' => $_POST['strength'],
-            ':storage_temp' => $_POST['storage_temp'],
-            ':max_daily_dose' => $_POST['max_daily_dose'],
-            ':leaflet_text' => $leaflet_en,
-            ':leaflet_text_en' => $leaflet_en,
-            ':leaflet_text_ar' => ($leaflet_ar !== null && $leaflet_ar !== '' ? $leaflet_ar : null),
-            ':leaflet_text_ar_engine' => $leaflet_ar_engine,
-            ':media_type' => $_POST['media_type'] ?? 'none',
-            ':media_url' => $_POST['media_url'] ?? null
-        ]);
+            $stmt->execute([
+                ':product_name' => $_POST['product_name'],
+                ':generic_name' => $_POST['generic_name'],
+                ':dosage_form' => $_POST['dosage_form'],
+                ':strength' => $_POST['strength'],
+                ':storage_temp' => $_POST['storage_temp'],
+                ':max_daily_dose' => $_POST['max_daily_dose'],
+                ':leaflet_text' => $leaflet_en,
+                ':leaflet_text_en' => $leaflet_en,
+                ':leaflet_text_ar' => ($leaflet_ar !== null && $leaflet_ar !== '' ? $leaflet_ar : null),
+                ':leaflet_text_ar_engine' => $leaflet_ar_engine,
+                ':media_type' => $_POST['media_type'] ?? 'none',
+                ':media_url' => $_POST['media_url'] ?? null
+            ]);
 
-        $medicine_id = $pdo->lastInsertId();
+            $medicine_id = $pdo->lastInsertId();
 
-        $stmt_qr = $pdo->prepare("INSERT INTO qr_codes (qr_hash, medicine_id, expiry_date, is_active) VALUES (:qr_hash, :medicine_id, :expiry_date, 1)");
+            $stmt_qr = $pdo->prepare("INSERT INTO qr_codes (qr_hash, medicine_id, expiry_date, is_active) VALUES (:qr_hash, :medicine_id, :expiry_date, 1)");
         
-        $stmt_qr->execute([
-            ':qr_hash' => $_POST['qr_hash'],
-            ':medicine_id' => $medicine_id,
-            ':expiry_date' => $_POST['expiry_date']
-        ]);
+            $stmt_qr->execute([
+                ':qr_hash' => $_POST['qr_hash'],
+                ':medicine_id' => $medicine_id,
+                ':expiry_date' => $_POST['expiry_date']
+            ]);
 
-        $is_success = true; 
+            $is_success = true; 
+            if ($tr_failed) { $saved_without_arabic = true; }
+        }
 
     } catch (PDOException $e) {
         $error_msg = "Error saving drug: " . $e->getMessage();
@@ -280,8 +303,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <h2>Add New Drug</h2>
             <p class="sub">Register a medicine, its leaflet and its QR code in one go.</p>
 
-            <?php if ($is_success): ?>
-                <div class="af-banner ok"><i class="fa-solid fa-circle-check"></i> Medicine saved with its QR code. It is live on the scan page now.<?= ($leaflet_ar_engine === 'failed' || $leaflet_ar_engine === null) ? ' The Arabic translation failed, so the Arabic view will say it is not available yet. Re-save the drug to try again.' : ' Arabic leaflet translated automatically.' ?><?= (!empty($leaflet_ar_warn) ? ' Check these numbers against the English text: ' . htmlspecialchars(implode(', ', $leaflet_ar_warn)) . '.' : '') ?></div>
+            <?php if ($tr_failed && !$saved_without_arabic): ?>
+                <div class="af-banner bad"><i class="fa-solid fa-language"></i> Nothing was saved: the Arabic translation failed on every provider<?= $tr_errors ? ' (' . htmlspecialchars(implode(' / ', $tr_errors)) . ')' : '' ?>. Everything you typed is still in the form below. Press <strong>Retry translation</strong> to try again, or save the English leaflet only.</div>
+            <?php elseif ($is_success): ?>
+                <div class="af-banner ok"><i class="fa-solid fa-circle-check"></i> Medicine saved with its QR code. It is live on the scan page now.<?= $saved_without_arabic ? ' Saved with the English leaflet only, so the Arabic view will say it is not available yet.' : ' Arabic leaflet translated automatically.' ?><?= (!empty($leaflet_ar_warn) ? ' Check these numbers against the English text: ' . htmlspecialchars(implode(', ', $leaflet_ar_warn)) . '.' : '') ?></div>
             <?php elseif (!empty($error_msg)): ?>
                 <div class="af-banner bad"><i class="fa-solid fa-triangle-exclamation"></i> <?= htmlspecialchars($error_msg) ?></div>
             <?php endif; ?>
@@ -290,31 +315,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="af-grid">
                     <div class="af-field">
                         <label><i class="fa-solid fa-pills"></i> Product Name</label>
-                        <input type="text" name="product_name" placeholder="e.g. Panadol Extra" required>
+                        <input type="text" name="product_name" placeholder="e.g. Panadol Extra" value="<?= $fv('product_name') ?>" required>
                     </div>
                     <div class="af-field">
                         <label><i class="fa-solid fa-flask"></i> Generic Name</label>
-                        <input type="text" name="generic_name" placeholder="e.g. Paracetamol">
+                        <input type="text" name="generic_name" placeholder="e.g. Paracetamol" value="<?= $fv('generic_name') ?>">
                     </div>
                     <div class="af-field">
                         <label><i class="fa-solid fa-capsules"></i> Dosage Form</label>
-                        <input type="text" name="dosage_form" placeholder="e.g. Tablet">
+                        <input type="text" name="dosage_form" placeholder="e.g. Tablet" value="<?= $fv('dosage_form') ?>">
                     </div>
                     <div class="af-field">
                         <label><i class="fa-solid fa-weight-scale"></i> Strength</label>
-                        <input type="text" name="strength" placeholder="e.g. 500 mg">
+                        <input type="text" name="strength" placeholder="e.g. 500 mg" value="<?= $fv('strength') ?>">
                     </div>
                     <div class="af-field">
                         <label><i class="fa-solid fa-temperature-low"></i> Storage Conditions</label>
-                        <input type="text" name="storage_temp" placeholder="e.g. Store below 25C">
+                        <input type="text" name="storage_temp" placeholder="e.g. Store below 25C" value="<?= $fv('storage_temp') ?>">
                     </div>
                     <div class="af-field">
                         <label><i class="fa-solid fa-triangle-exclamation"></i> Max Daily Dose</label>
-                        <input type="text" name="max_daily_dose" placeholder="e.g. 8 Tablets / 24 Hours">
+                        <input type="text" name="max_daily_dose" placeholder="e.g. 8 Tablets / 24 Hours" value="<?= $fv('max_daily_dose') ?>">
                     </div>
                     <div class="af-field full">
                         <label><i class="fa-solid fa-file-medical"></i> Full Leaflet - English</label>
-                        <textarea name="leaflet_text_en" placeholder="Enter the full medical leaflet in English..." required></textarea>
+                        <textarea name="leaflet_text_en" placeholder="Enter the full medical leaflet in English..." required><?= $fv('leaflet_text_en') ?></textarea>
                     </div>
                     <div class="af-field full">
                         <label><i class="fa-solid fa-language"></i> Arabic Leaflet</label>
@@ -324,29 +349,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                     <div class="af-field">
                         <label><i class="fa-solid fa-photo-film"></i> Media Type</label>
+                        <?php $media_val = isset($_POST['media_type']) ? (string) $_POST['media_type'] : 'none'; ?>
                         <select name="media_type">
-                            <option value="none">None</option>
-                            <option value="image">Image</option>
-                            <option value="video">Video</option>
+                            <option value="none"<?= $media_val === 'none' ? ' selected' : '' ?>>None</option>
+                            <option value="image"<?= $media_val === 'image' ? ' selected' : '' ?>>Image</option>
+                            <option value="video"<?= $media_val === 'video' ? ' selected' : '' ?>>Video</option>
                         </select>
                     </div>
                     <div class="af-field">
                         <label><i class="fa-solid fa-link"></i> Media Link (optional)</label>
-                        <input type="text" name="media_url" placeholder="https://...">
+                        <input type="text" name="media_url" placeholder="https://..." value="<?= $fv('media_url') ?>">
                     </div>
                     <div class="af-field">
                         <label><i class="fa-solid fa-qrcode"></i> QR Code Hash (scan result)</label>
-                        <input type="text" name="qr_hash" placeholder="Paste the code carried by the box" required>
+                        <input type="text" name="qr_hash" placeholder="Paste the code carried by the box" value="<?= $fv('qr_hash') ?>" required>
                     </div>
                     <div class="af-field">
                         <label><i class="fa-regular fa-calendar"></i> Expiry Date</label>
-                        <input type="date" name="expiry_date" required>
+                        <input type="date" name="expiry_date" value="<?= $fv('expiry_date') ?>" required>
                     </div>
                 </div>
 
                 <div class="af-actions">
                     <a href="admin_dashboard.php" class="af-btn ghost"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
-                    <button type="submit" class="af-btn"><i class="fa-solid fa-floppy-disk"></i> Save to System</button>
+                    <?php if ($tr_failed && !$saved_without_arabic): ?>
+                        <button type="submit" name="allow_no_arabic" value="1" class="af-btn ghost"><i class="fa-solid fa-language"></i> Save with English leaflet only</button>
+                        <button type="submit" class="af-btn"><i class="fa-solid fa-rotate-right"></i> Retry translation</button>
+                    <?php else: ?>
+                        <button type="submit" class="af-btn"><i class="fa-solid fa-floppy-disk"></i> Save to System</button>
+                    <?php endif; ?>
                 </div>
             </form>
         </div>

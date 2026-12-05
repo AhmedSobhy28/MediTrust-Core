@@ -253,6 +253,26 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
         #html5-qrcode-button-file-selection { padding: 10px 20px; border-radius: 999px; border: 1px solid rgba(14,116,144,0.28); background: rgba(255,255,255,0.92); color: #0e7490; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 13.5px; font-weight: 600; cursor: pointer; }
         body.dark-mode #html5-qrcode-anchor-scan-type-change, body.dark-mode #html5-qrcode-button-file-selection { background: #1b1b1f; color: #67e8f9; border-color: rgba(34,211,238,0.28); box-shadow: none; }
         body.dark-mode #html5-qrcode-anchor-scan-type-change:hover { background: rgba(34,211,238,0.12); }
+
+        /* ---- camera chooser ---- */
+        .cam-picker { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .cam-eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: #0e7490; }
+        .cam-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+        .cam-opt { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 999px; cursor: pointer;
+                   border: 1px solid rgba(14,116,144,0.28); background: rgba(255,255,255,0.92); color: #0e7490;
+                   font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 14px; font-weight: 600; transition: .2s; }
+        .cam-opt:hover { border-color: #22d3ee; }
+        .cam-opt.is-active { background: linear-gradient(135deg, #0e7490, #10b981); color: #fff; border-color: transparent; box-shadow: 0 8px 20px rgba(14,116,144,0.22); }
+        .cam-hint { font-size: 12.5px; color: #64748b; text-align: center; min-height: 18px; }
+        .cam-file { display: inline-flex; align-items: center; gap: 7px; margin-top: 2px; font-size: 12.5px; font-weight: 600; color: #0e7490;
+                    cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+        .cam-error { padding: 24px 16px; text-align: center; font-size: 14px; color: #b91c1c; }
+        body.dark-mode .cam-eyebrow { color: #22d3ee; }
+        body.dark-mode .cam-opt { background: #1b1b1f; color: #67e8f9; border-color: rgba(34,211,238,0.28); }
+        body.dark-mode .cam-opt.is-active { background: linear-gradient(135deg, #0e7490, #10b981); color: #fff; border-color: transparent; }
+        body.dark-mode .cam-hint { color: #A1A1AA; }
+        body.dark-mode .cam-file { color: #67e8f9; }
+        body.dark-mode .cam-error { color: #fca5a5; }
     </style>
 </head>
 <body>
@@ -321,6 +341,16 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
 
             <div class="trust-badge"><span class="pulse"></span><i class="fa-solid fa-shield-halved"></i> Checked against registered records</div>
             <div id="reader"></div>
+
+            <div class="cam-picker">
+                <div class="cam-eyebrow">Camera</div>
+                <div class="cam-row">
+                    <button type="button" class="cam-opt is-active" id="camBack" onclick="useCamera('environment')"><i class="fa-solid fa-camera"></i> Back camera</button>
+                    <button type="button" class="cam-opt" id="camFront" onclick="useCamera('user')"><i class="fa-solid fa-camera-rotate"></i> Front camera</button>
+                </div>
+                <div class="cam-hint" id="camHint">Back camera. Point it at the QR code on the box.</div>
+                <label class="cam-file"><i class="fa-solid fa-image"></i> Scan a photo instead<input type="file" accept="image/*" id="camPhoto" onchange="scanPhoto(this)" style="display:none;"></label>
+            </div>
         </div>
 
 
@@ -349,28 +379,100 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
             document.getElementById('themeIcon').className = 'fa-solid fa-sun';
         }
 
-        const config = { fps: 10, qrbox: {width: 250, height: 250}, aspectRatio: 1.0, rememberLastUsedCamera: true };
-        
+        // A printed label carries the leaflet URL (new) or the bare code (old).
+        // Either way the verifier gets the code itself.
+        function qrPayloadToHash(text) {
+            var value = (text || '').trim();
+            if (value.indexOf('://') !== -1 || value.indexOf('leaflet.php') !== -1) {
+                var m = value.match(/[?&]hash=([^&#\s]+)/);
+                if (m) {
+                    try { return decodeURIComponent(m[1]).trim(); } catch (e) { return m[1].trim(); }
+                }
+            }
+            return value;
+        }
+
+        var qrConfig = { fps: 10, qrbox: {width: 250, height: 250}, aspectRatio: 1.0 };
+        var html5Qr = null;
+        var currentCamera = 'environment';
+
+        function setCameraUi(mode) {
+            var back = document.getElementById('camBack');
+            var front = document.getElementById('camFront');
+            if (back) { back.classList.toggle('is-active', mode === 'environment'); }
+            if (front) { front.classList.toggle('is-active', mode === 'user'); }
+            var hint = document.getElementById('camHint');
+            if (hint) {
+                hint.textContent = mode === 'user'
+                    ? 'Front camera. Hold the box up to the lens.'
+                    : 'Back camera. Point it at the QR code on the box.';
+            }
+        }
+
+        async function startCamera(mode) {
+            setCameraUi(mode);
+            var reader = document.getElementById('reader');
+            if (reader) { reader.innerHTML = ''; }
+            try {
+                if (html5Qr) {
+                    try { await html5Qr.stop(); } catch (e) {}
+                    try { await html5Qr.clear(); } catch (e) {}
+                }
+                html5Qr = new Html5Qrcode('reader', { verbose: false });
+                await html5Qr.start({ facingMode: mode }, qrConfig, onScanSuccess, function () {});
+                currentCamera = mode;
+            } catch (err) {
+                if (reader) {
+                    reader.innerHTML = '<div class="cam-error">' + (mode === 'user'
+                        ? 'This device has no front camera.'
+                        : 'Camera not available. Allow camera access for this page, then reload.') + '</div>';
+                }
+            }
+        }
+
+        function useCamera(mode) {
+            if (mode === currentCamera && html5Qr && html5Qr.isScanning) { return; }
+            startCamera(mode);
+        }
+
+        async function scanPhoto(input) {
+            var file = input.files && input.files[0];
+            if (!file) { return; }
+            try { if (html5Qr && html5Qr.isScanning) { await html5Qr.stop(); } } catch (e) {}
+            try {
+                var scanner = new Html5Qrcode('reader', { verbose: false });
+                var text = await scanner.scanFile(file, true);
+                onScanSuccess(text);
+            } catch (e) {
+                var hint = document.getElementById('camHint');
+                if (hint) { hint.textContent = 'No QR code found in that photo. Try another one.'; }
+            }
+            input.value = '';
+        }
+
         function onScanSuccess(decodedText) {
-            html5QrcodeScanner.clear();
-            
+            var payload = qrPayloadToHash(decodedText);
+            if (!payload) { return; }
+
+            if (html5Qr) { try { html5Qr.stop().catch(function () {}); } catch (e) {} }
+
             document.getElementById('reader').innerHTML = `
                 <div style="padding: 60px 20px; text-align: center;">
                     <i class="fa-solid fa-shield-halved fa-beat" style="font-size: 40px; color: var(--secure-green);"></i>
                     <p style="margin-top: 15px; font-weight: 600; color: var(--text-dark);">Verifying Algorithms...</p>
                 </div>
             `;
-            
+
             // العداد الوهمي المحلي بنحتفظ بيه كاحتياطي فقط
             let scanHistory = JSON.parse(localStorage.getItem('qr_scan_history') || '{}');
-            scanHistory[decodedText] = (scanHistory[decodedText] || 0) + 1;
+            scanHistory[payload] = (scanHistory[payload] || 0) + 1;
             localStorage.setItem('qr_scan_history', JSON.stringify(scanHistory));
-            let currentScanCount = scanHistory[decodedText];
+            let currentScanCount = scanHistory[payload];
 
             fetch('backend/verify_qr.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ qr_hash: decodedText })
+                body: JSON.stringify({ qr_hash: payload })
             })
             .then(response => {
                 if (!response.ok) throw new Error("Network Error");
@@ -378,24 +480,23 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
             })
             .then(data => {
                 if (data.status === 'Counterfeit' || data.status === 'Dangerous') {
-                    window.location.href = 'scan_alert.php?status=' + encodeURIComponent(data.status) + '&msg=' + encodeURIComponent(data.message) + '&hash=' + encodeURIComponent(decodedText) + '&count=' + data.scan_count;
+                    window.location.href = 'scan_alert.php?status=' + encodeURIComponent(data.status) + '&msg=' + encodeURIComponent(data.message) + '&hash=' + encodeURIComponent(payload) + '&count=' + data.scan_count;
                 } 
                 else if (data.status === 'Safe' || data.status === 'Expired' || data.status === 'Suspicious') {
                     // التوجيه لصفحة النتيجة الخضراء الأول
                     window.location.href = 'scan_result.php?id=' + data.medicine_id;
                 }
                 else {
-                    window.location.href = 'scan_alert.php?status=' + encodeURIComponent(data.status || 'DANGEROUS') + '&msg=' + encodeURIComponent(data.message || 'Unknown Product. Possible Counterfeit Product.') + '&hash=' + encodeURIComponent(decodedText) + '&count=' + (data.scan_count || currentScanCount);
+                    window.location.href = 'scan_alert.php?status=' + encodeURIComponent(data.status || 'DANGEROUS') + '&msg=' + encodeURIComponent(data.message || 'Unknown Product. Possible Counterfeit Product.') + '&hash=' + encodeURIComponent(payload) + '&count=' + (data.scan_count || currentScanCount);
                 }
             })
             .catch(error => {
                 console.error('Error:', error);
-                window.location.href = 'scan_alert.php?status=System Error&msg=Unrecognized format or connection error.&hash=' + encodeURIComponent(decodedText) + '&count=' + currentScanCount;
+                window.location.href = 'scan_alert.php?status=System Error&msg=Unrecognized format or connection error.&hash=' + encodeURIComponent(payload) + '&count=' + currentScanCount;
             });
         }
-        
-        let html5QrcodeScanner = new Html5QrcodeScanner("reader", config);
-        html5QrcodeScanner.render(onScanSuccess);
+
+        startCamera('environment');
     </script>
 </body>
 </html>
