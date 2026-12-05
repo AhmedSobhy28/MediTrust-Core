@@ -31,3 +31,8 @@ try {
     error_log('MediTrust database connection failed: ' . $e->getMessage());
     throw new \PDOException('Database connection failed.', (int) $e->getCode());
 }
+
+// شبكة أمان: أي زيارة عادية للموقع بتحاول تشغّل التذكيرات اللي فاتت معادها
+// القفل والسقف والشرط إنها تبقى طلب GET كلهم في backend/reminder_catchup.php
+require_once __DIR__ . '/reminder_catchup.php';
+meditrust_maybe_catchup($pdo, is_array($config) ? $config : array());
