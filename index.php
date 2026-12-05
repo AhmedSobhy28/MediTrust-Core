@@ -168,6 +168,40 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
 
         /* استجابة الموبايل */
         @media (max-width: 600px) { .header { flex-direction: column; } }
+
+        /* ---- combined design additions ---- */
+        .how-strip { max-width: 900px; margin: 0 auto 40px auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .how-step { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 18px 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
+        .how-num { width: 26px; height: 26px; border-radius: 50%; background: var(--gradient-primary); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+        .how-title { font-size: 14px; font-weight: 700; color: var(--text-dark); margin-bottom: 4px; }
+        .how-text { font-size: 12.5px; color: var(--text-gray); line-height: 1.5; }
+        .trust-badge { max-width: 100%; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; background: rgba(22,163,74,0.08); color: var(--secure-green); border: 1px solid rgba(22,163,74,0.25); border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 600; margin: 0 0 18px 0; }
+        .footer-about { max-width: 560px; margin: 0 auto 10px auto; text-align: center; font-weight: 400; font-size: 12.5px; line-height: 1.6; color: var(--text-gray); }
+        .nav-toggle { display: none; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-dark); font-size: 15px; cursor: pointer; }
+        .mobile-menu { display: none; position: absolute; right: 12px; top: 60px; z-index: 50; min-width: 190px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.12); padding: 8px; }
+        .mobile-menu.open { display: block; }
+        .mobile-menu a { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 10px; text-decoration: none; font-size: 13.5px; font-weight: 600; color: var(--text-dark); }
+        .mobile-menu a + a { margin-top: 2px; }
+        .mobile-menu a.mm-admin i { color: var(--pharma-blue); }
+        .mobile-menu a.mm-reminders i { color: #f59e0b; }
+        .mobile-menu a.mm-logout i { color: #ef4444; }
+        .mobile-menu a.mm-login i { color: var(--pharma-blue); }
+        .mobile-menu a:active { background: var(--bg-light); }
+
+        @media (max-width: 600px) {
+            .how-strip { grid-template-columns: 1fr; max-width: 100%; }
+            .header { flex-direction: row; flex-wrap: nowrap; padding: 8px 12px; gap: 8px; position: relative; }
+            .logo-img { height: 32px; }
+            .logo-tagline { display: none; }
+            .logo-title { font-size: 17px; }
+            .header-right { gap: 6px; flex-wrap: nowrap; justify-content: flex-end; }
+            .header-right .btn-admin, .header-right .btn-reminders, .header-right .btn-logout { display: none; }
+            .btn-scan { font-size: 0; padding: 9px 11px; }
+            .btn-scan i { font-size: 15px; }
+            .nav-toggle { display: inline-flex; }
+            .btn-icon { width: 38px; height: 38px; flex: 0 0 auto; }
+        }
+        @media (max-width: 420px) { .trust-badge { font-size: 11.5px; padding: 6px 10px; gap: 6px; } }
     </style>
 </head>
 <body>
@@ -200,20 +234,38 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
                 <a href="login.php" class="btn-reminders" style="border-color: var(--pharma-blue); color: var(--pharma-blue);"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
             <?php endif; ?>
 
+            <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" onclick="var m=document.getElementById('mobileMenu'); m.classList.toggle('open'); this.setAttribute('aria-expanded', m.classList.contains('open'));"><i class="fa-solid fa-bars"></i></button>
             <button class="btn-icon" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle dark mode"><i class="fa-solid fa-moon" id="themeIcon"></i></button>
         </div>
     </header>
+    <nav class="mobile-menu" id="mobileMenu" aria-label="Main menu">
+        <a href="add_med.php" class="mm-admin"><i class="fa-solid fa-capsules"></i> Add Drug</a>
+        <a href="reminders.php" class="mm-reminders"><i class="fa-solid fa-bell"></i> Reminders</a>
+        <a href="logout.php" class="mm-logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+        <a href="login.php" class="mm-login"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
+    </nav>
+
 
     <main class="main-container">
         <div class="scanner-card">
             <h2>Verify Your Medicine</h2>
             <p>Scan the QR code on the packaging to verify authenticity and access smart leaflets.</p>
+
+            <div class="trust-badge"><i class="fa-solid fa-shield-halved"></i> Checked against registered records</div>
             <div id="reader"></div>
         </div>
 
+
+        <section class="how-strip">
+            <div class="how-step"><div class="how-num">1</div><div class="how-title">Scan</div><div class="how-text">Point your camera at the QR code printed on the box.</div></div>
+            <div class="how-step"><div class="how-num">2</div><div class="how-title">Verify</div><div class="how-text">We check the code against the registered medicine record.</div></div>
+            <div class="how-step"><div class="how-num">3</div><div class="how-title">Read the leaflet</div><div class="how-text">See the status, batch and the smart leaflet right away.</div></div>
+        </section>
     </main>
 
     <footer class="footer">
+
+        <p class="footer-about">MediTrust is a graduation project that checks a medicine's authenticity from the QR code on its package and opens the matching smart leaflet.</p>
         Made by <span class="f-pharma">Medi</span><span class="f-secure">Trust</span> Team © <?php echo date('Y'); ?>
     </footer>
 
