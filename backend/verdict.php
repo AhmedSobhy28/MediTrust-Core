@@ -1,9 +1,6 @@
 <?php
-/**
- * MediTrust - single source of truth for the medicine verdict.
- * scan_result.php and leaflet.php both call meditrust_verdict() so the two
- * pages can never disagree about a medicine's state.
- */
+// حالة الدوا بتتحسب من هنا مرة واحدة بس
+// scan_result.php و leaflet.php بينادوا نفس الدالة عشان الصفحتين ميطلعوش نتيجة مختلفة لنفس الدوا
 if (!function_exists('meditrust_verdict')) {
     function meditrust_verdict(PDO $pdo, array $medicine)
     {

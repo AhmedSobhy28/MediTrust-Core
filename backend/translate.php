@@ -1,21 +1,11 @@
 <?php
-/**
- * MediTrust - machine translation of the leaflet into Arabic.
- * Runs at save time only (add_med.php). Pages never call a translation API.
- * Tries Lingva first (no API key), then MyMemory.
- *
- * Names: brand and product names are swapped for placeholders before the text
- * leaves the server, then put back, so they stay in Latin script. Numbers are
- * not swapped (an engine once rewrote a number placeholder into a different
- * number); they are checked afterwards instead, and Arabic-Indic digits are
- * normalised back to Western ones.
- */
+// ترجمة النشرة للعربي، بتشتغل وقت الحفظ من add_med.php بس، مفيش صفحة بتنده ترجمة
+// بنجرب Lingva الأول (مش محتاج API key) وبعدين MyMemory
+// أسماء الأدوية بنبدلها بـ placeholders قبل ما النص يسيب السيرفر ونرجعها تاني عشان تفضل لاتيني
+// الأرقام مش بنبدلها (مرة محرك ترجمة غيّر رقم placeholder لرقم تاني) فبنراجعها بعد كده
 
-/**
- * One-line switch: true also keeps the generic name in Latin script.
- * false (default) protects the brand/product name only and lets the generic
- * name be translated.
- */
+// لو خليتها true، الاسم الجنيس هيفضل لاتيني كمان
+// false (الافتراضي) بيحمي اسم البراند/المنتج بس ويسيب الاسم الجنيس يترجم
 if (!defined('MEDITRUST_PROTECT_GENERIC')) {
     define('MEDITRUST_PROTECT_GENERIC', false);
 }
@@ -73,11 +63,8 @@ if (!function_exists('meditrust_http_get')) {
 }
 
 if (!function_exists('meditrust_name_terms')) {
-    /**
-     * The names that must survive translation in Latin script.
-     * The whole product name, each of its words, and (only when the switch is
-     * on) the generic name and its words.
-     */
+    // الأسماء اللي لازم تفضل لاتيني ومتترجمش
+    // اسم المنتج كامل، وكل كلمة فيه، والاسم الجنيس كمان لو السويتش شغال
     function meditrust_name_terms($product_name, $generic_name = '')
     {
         $terms = [];
@@ -188,11 +175,8 @@ if (!function_exists('meditrust_engine_mymemory')) {
 }
 
 if (!function_exists('meditrust_translate_ar')) {
-    /**
-     * @param string $text     English leaflet
-     * @param array  $terms    names that must stay in Latin script (see meditrust_name_terms)
-     * @return array{ok:bool,text:string,engine:string,error:string,names:array,name_problems:array,missing_numbers:array}
-     */
+    // $text = النشرة بالإنجليزي، $terms = الأسماء اللي لازم تفضل لاتيني
+    // بترجع ok / text / engine / error / names / name_problems / missing_numbers
     function meditrust_translate_ar($text, array $terms = [])
     {
         $result = [
