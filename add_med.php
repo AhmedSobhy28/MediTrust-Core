@@ -1,9 +1,17 @@
 <?php
 session_start();
-// الاعتماد على user_id بدلاً من email لضمان دقة 100%
+
+// 1. التأكد من تسجيل الدخول
 if (!isset($_SESSION['user_id'])) { 
     $_SESSION['redirect_to'] = 'add_med.php';
     header("Location: login.php");
+    exit();
+}
+
+// 2. التأكد من وجود الصلاحية وأنها VIP حصراً
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'vip') {
+    // طرد المستخدم للرئيسية مع رسالة تنبيه بدلاً من الشاشة البيضاء
+    echo "<script>alert('عذراً، هذه الصلاحية متاحة فقط للحسابات المعتمدة (VIP Users).'); window.location.href='index.php';</script>";
     exit();
 }
 
@@ -14,16 +22,43 @@ $error_msg = "";
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
-        $stmt = $pdo->prepare("INSERT INTO medicines (product_name, generic_name, dosage_form, strength, storage_temp, max_daily_dose, leaflet_text, media_type, media_url) VALUES (:product_name, :generic_name, :dosage_form, :strength, :storage_temp, :max_daily_dose, :leaflet_text, :media_type, :media_url)");
-        
+        $leaflet_en = trim((string) ($_POST['leaflet_text_en'] ?? ''));
+
+        // Arabic is machine translated once, here, at save time. A failure never blocks the save.
+        $leaflet_ar = null;
+        $leaflet_ar_engine = null;
+        $leaflet_ar_warn = [];
+        try {
+            require_once __DIR__ . '/backend/translate.php';
+            // brand/product name stays in Latin script; the generic name follows MEDITRUST_PROTECT_GENERIC
+            $tr = meditrust_translate_ar(
+                $leaflet_en,
+                meditrust_name_terms($_POST['product_name'] ?? '', $_POST['generic_name'] ?? '')
+            );
+            if (!empty($tr['ok'])) {
+                $leaflet_ar = $tr['text'];
+                $leaflet_ar_engine = $tr['engine'];
+                $leaflet_ar_warn = isset($tr['missing_numbers']) ? $tr['missing_numbers'] : [];
+            } else {
+                $leaflet_ar_engine = 'failed';
+            }
+        } catch (Throwable $e) {
+            error_log('MediTrust leaflet translation failed: ' . $e->getMessage());
+            $leaflet_ar_engine = 'failed';
+        }
+        $stmt = $pdo->prepare("INSERT INTO medicines (product_name, generic_name, dosage_form, strength, storage_temp, max_daily_dose, leaflet_text, leaflet_text_en, leaflet_text_ar, leaflet_text_ar_engine, media_type, media_url) VALUES (:product_name, :generic_name, :dosage_form, :strength, :storage_temp, :max_daily_dose, :leaflet_text, :leaflet_text_en, :leaflet_text_ar, :leaflet_text_ar_engine, :media_type, :media_url)");
+
         $stmt->execute([
             ':product_name' => $_POST['product_name'],
             ':generic_name' => $_POST['generic_name'],
             ':dosage_form' => $_POST['dosage_form'],
             ':strength' => $_POST['strength'],
-            ':storage_temp' => $_POST['storage_temp'], 
+            ':storage_temp' => $_POST['storage_temp'],
             ':max_daily_dose' => $_POST['max_daily_dose'],
-            ':leaflet_text' => $_POST['leaflet_text'],
+            ':leaflet_text' => $leaflet_en,
+            ':leaflet_text_en' => $leaflet_en,
+            ':leaflet_text_ar' => ($leaflet_ar !== null && $leaflet_ar !== '' ? $leaflet_ar : null),
+            ':leaflet_text_ar_engine' => $leaflet_ar_engine,
             ':media_type' => $_POST['media_type'] ?? 'none',
             ':media_url' => $_POST['media_url'] ?? null
         ]);
@@ -51,235 +86,280 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Add New Drug - MediTrust</title>
-    
+
     <link rel="icon" type="image/png" href="logo.png">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
+
     <style>
+
         :root {
-            --pharma-blue: #172554; 
-            --secure-green: #16a34a; 
-            --gradient-primary: linear-gradient(135deg, var(--pharma-blue) 0%, var(--secure-green) 100%); 
             --text-dark: #1e293b;
             --text-gray: #64748b;
-            --bg-light: #f8fafc;
             --card-bg: #ffffff;
             --border-color: #e2e8f0;
-            --logo-text-pharma: #172554;
-            --input-bg: #ffffff;
+            --logo-text: #172554;
+            --secure-green: #16a34a;
+            --eyebrow: #0e7490;
         }
-
         body.dark-mode {
-            --pharma-blue: #3b82f6; 
-            --secure-green: #22c55e; 
-            --gradient-primary: linear-gradient(135deg, var(--pharma-blue) 0%, var(--secure-green) 100%);
             --text-dark: #f8fafc;
             --text-gray: #94a3b8;
-            --bg-light: #0f172a;
-            --card-bg: #1e293b;
+            --card-bg: #141416;
             --border-color: #334155;
-            --logo-text-pharma: #f8fafc; 
-            --input-bg: #0f172a; 
+            --logo-text: #f8fafc;
+            --secure-green: #22c55e;
+            --eyebrow: #22d3ee;
         }
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--text-dark);
+               font-family: 'Space Grotesk', system-ui, sans-serif; background: linear-gradient(180deg, #eef3f8 0%, #e2e9f1 100%); transition: background .3s, color .3s; }
+        body::before, body::after { content: ""; position: fixed; border-radius: 50%; filter: blur(90px); z-index: -1; pointer-events: none; }
+        body::before { width: 420px; height: 420px; background: rgba(56,189,248,0.22); top: -120px; left: -100px; }
+        body::after { width: 380px; height: 380px; background: rgba(45,212,191,0.20); bottom: -120px; right: -100px; }
 
-        body { font-family: 'Poppins', sans-serif; background-color: var(--bg-light); margin: 0; padding: 0; color: var(--text-dark); display: flex; flex-direction: column; min-height: 100vh; transition: background-color 0.3s, color 0.3s; }
-
-        .header { width: 100%; background: var(--card-bg); padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); box-sizing: border-box; transition: background-color 0.3s; }
-        .header-left { display: flex; align-items: center; gap: 10px; text-decoration: none;}
-        .logo-img { height: 45px; width: auto; object-fit: contain; } 
+        .header { width: 100%; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+                  background: rgba(255,255,255,0.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+                  border-bottom: 1px solid rgba(15,23,42,0.08); }
+        .header-left { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .logo-img { height: 45px; width: auto; object-fit: contain; }
         .logo-text-container { display: flex; flex-direction: column; justify-content: center; }
-        .logo-title { font-weight: 700; font-size: 24px; line-height: 1.1; letter-spacing: -0.5px; }
-        .logo-title .pharma { color: var(--logo-text-pharma); transition: color 0.3s; }
-        .logo-title .secure { color: var(--secure-green); transition: color 0.3s; }
-        .logo-tagline { font-size: 11px; color: var(--text-gray); font-weight: 600; letter-spacing: 0.2px; transition: color 0.3s; }
-
+        .logo-title { font-weight: 700; font-size: 24px; line-height: 1.1; letter-spacing: -0.5px; color: var(--logo-text); }
+        .logo-title .accent { color: var(--secure-green); }
+        .logo-tagline { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-gray); }
         .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-        
-        .btn-dashboard { background-color: transparent; border: 2px solid var(--pharma-blue); color: var(--pharma-blue); text-decoration: none; padding: 6px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        .btn-dashboard i { transition: transform 0.3s ease; }
-        .btn-dashboard:hover { background-color: var(--pharma-blue); color: white; transform: translateY(-4px); box-shadow: 0 10px 20px rgba(23, 37, 84, 0.2); }
-        .btn-dashboard:hover i { transform: translateY(-3px) scale(1.1); }
-        body.dark-mode .btn-dashboard { color: #60a5fa; border-color: #60a5fa; }
-        body.dark-mode .btn-dashboard:hover { background-color: #3b82f6; color: white; box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3); }
-        
-        .btn-logout { background-color: transparent; border: 2px solid #ef4444; color: #ef4444; text-decoration: none; padding: 6px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        .btn-logout i { transition: transform 0.3s ease; }
-        .btn-logout:hover { background-color: #ef4444; color: white; transform: translateY(-4px); box-shadow: 0 10px 20px rgba(239, 68, 68, 0.3); }
-        .btn-logout:hover i { transform: translateX(3px); }
+        .btn-link { text-decoration: none; font-size: 14px; font-weight: 600; color: var(--eyebrow); border: 1px solid rgba(14,116,144,0.28);
+                    padding: 7px 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; transition: .2s; }
+        .btn-link:hover { background: rgba(14,116,144,0.08); }
+        .btn-icon { background: rgba(255,255,255,0.9); border: 1px solid rgba(15,23,42,0.10); width: 38px; height: 38px; border-radius: 50%;
+                    display: flex; align-items: center; justify-content: center; color: var(--text-dark); cursor: pointer; transition: .2s; }
 
-        .btn-icon { background: var(--border-color); border: none; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-dark); font-size: 16px; cursor: pointer; transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
-        .btn-icon:hover { background: var(--pharma-blue); color: white; transform: rotate(180deg) scale(1.15); box-shadow: 0 8px 15px rgba(23, 37, 84, 0.2); }
-        body.dark-mode .btn-icon:hover { background: #f59e0b; color: white; box-shadow: 0 8px 15px rgba(245, 158, 11, 0.3); }
+        .main-container { width: 100%; max-width: 700px; margin: 0 auto; padding: 40px 20px; flex: 1; }
+        .card { position: relative; background: rgba(255,255,255,0.62); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+                border: 1px solid rgba(15,23,42,0.10); border-radius: 24px; box-shadow: 0 18px 50px rgba(15,23,42,0.08);
+                padding: 34px 28px 28px; overflow: hidden; }
+        .card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #22d3ee, #34d399); }
+        .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--eyebrow); margin-bottom: 8px; }
+        .card h2 { margin: 0 0 6px 0; font-size: 28px; letter-spacing: -0.025em; font-weight: 700; }
+        .card .sub { margin: 0 0 24px 0; font-size: 14px; color: var(--text-gray); }
 
-        .main-container { width: 100%; max-width: 800px; padding: 30px 20px; box-sizing: border-box; margin: 0 auto; flex: 1; }
+        .form-group { margin-bottom: 18px; text-align: left; }
+        .form-group label { display: flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px;
+                            letter-spacing: 0.12em; text-transform: uppercase; font-weight: 500; color: var(--text-gray); margin-bottom: 8px; }
+        .form-group label i { color: #0e7490; }
+        .form-group input, .form-group textarea { width: 100%; padding: 13px 15px; border: 1px solid rgba(15,23,42,0.12); border-radius: 14px;
+                            background: rgba(255,255,255,0.85); color: var(--text-dark); font-family: 'Space Grotesk', system-ui, sans-serif;
+                            font-size: 14px; transition: .2s; }
+        .form-group textarea { min-height: 110px; resize: vertical; }
+        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #22d3ee; box-shadow: 0 0 0 3px rgba(34,211,238,0.18); }
+        .btn-primary { width: 100%; margin-top: 6px; padding: 15px; border: none; border-radius: 999px; cursor: pointer;
+                       background: linear-gradient(135deg, #0e7490, #10b981); color: #fff; font-family: 'Space Grotesk', system-ui, sans-serif;
+                       font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;
+                       box-shadow: 0 10px 24px rgba(14,116,144,0.22); transition: .2s; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(14,116,144,0.28); }
+        .footer { text-align: center; padding: 22px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--text-gray);
+                  border-top: 1px solid rgba(15,23,42,0.08); background: rgba(255,255,255,0.45); }
+        .footer .f-accent { color: var(--secure-green); }
 
-        .form-card { background: var(--card-bg); border-radius: 20px; padding: 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.03); transition: 0.3s; border-top: 5px solid var(--secure-green); box-sizing: border-box; }
-        
-        .form-header { text-align: center; margin-bottom: 30px; }
-        .form-header i { font-size: 40px; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; }
-        .form-header h2 { margin: 0 0 5px 0; font-size: 26px; color: var(--text-dark); }
-        .form-header p { margin: 0; font-size: 14px; color: var(--text-gray); }
-
-        .alert { padding: 15px; border-radius: 10px; margin-bottom: 25px; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 10px; }
-        .alert-success { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
-        .alert-error { background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
-
-        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        .full-width { grid-column: span 2; }
-
-        .form-group { text-align: left; }
-        .form-group label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text-dark); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
-        .form-group label i { color: var(--secure-green); font-size: 14px; }
-        
-        .form-control { width: 100%; padding: 14px 15px; border: 1px solid var(--border-color); border-radius: 10px; background-color: var(--input-bg); color: var(--text-dark); font-family: 'Poppins', sans-serif; font-size: 14px; transition: all 0.3s; box-sizing: border-box; }
-        .form-control:focus { outline: none; border-color: var(--secure-green); box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15); }
-        
-        textarea.form-control { resize: vertical; min-height: 120px; }
-
-        .btn-submit { grid-column: span 2; background: var(--gradient-primary); color: white; border: none; padding: 16px; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 10px; transition: 0.3s; display: flex; justify-content: center; align-items: center; gap: 10px; box-shadow: 0 4px 15px rgba(22, 163, 74, 0.2); }
-        .btn-submit:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(22, 163, 74, 0.3); }
-
-        .footer { text-align: center; padding: 25px; margin-top: auto; font-size: 13px; font-weight: 600; color: var(--text-gray); border-top: 1px solid var(--border-color); }
-        .footer .f-pharma { color: var(--logo-text-pharma); transition: color 0.3s; }
-        .footer .f-secure { color: var(--secure-green); transition: color 0.3s; }
-
-        @media (max-width: 768px) { 
-            .form-grid { grid-template-columns: 1fr; } 
-            .full-width { grid-column: span 1; }
-            .btn-submit { grid-column: span 1; }
-            .form-card { padding: 30px 20px; }
+        body.dark-mode { background: #0B0B0C; color: #F4F4F5; }
+        body.dark-mode::before { background: rgba(34,211,238,0.16); }
+        body.dark-mode::after { background: rgba(52,211,153,0.14); }
+        body.dark-mode .header { background: rgba(11,11,12,0.72); border-bottom-color: rgba(255,255,255,0.09); }
+        body.dark-mode .card { background: #141416; border-color: rgba(255,255,255,0.09); box-shadow: 0 18px 50px rgba(0,0,0,0.45); }
+        body.dark-mode .form-group input, body.dark-mode .form-group textarea { background: #1b1b1f; border-color: rgba(255,255,255,0.09); color: #F4F4F5; }
+        body.dark-mode .btn-icon { background: #1b1b1f; border-color: rgba(255,255,255,0.09); color: #F4F4F5; }
+        body.dark-mode .btn-link { color: #67e8f9; border-color: rgba(34,211,238,0.28); }
+        body.dark-mode .footer { background: transparent; border-top-color: rgba(255,255,255,0.09); color: #A1A1AA; }
+        @media (max-width: 600px) {
+            .header { padding: 8px 12px; }
+            .logo-img { height: 32px; }
+            .logo-tagline { display: none; }
+            .logo-title { font-size: 17px; }
+            .main-container { padding: 20px 16px 28px; }
+            .card { padding: 26px 18px 20px; }
+            .btn-link { font-size: 12.5px; padding: 8px 11px; gap: 6px; }
+            .header-right { gap: 6px; justify-content: flex-start; }
         }
-        @media (max-width: 600px) { .header { flex-direction: column; gap: 15px;} .header-right { justify-content: center; width: 100%; } }
+    
+        .main-container.wide { max-width: 1040px; }
+        .card + .card { margin-top: 22px; }
+        .nav-active { background: rgba(14,116,144,0.10); }
+        .stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin: 0 0 4px; }
+        .stat { border: 1px solid rgba(15,23,42,0.10); border-radius: 18px; padding: 14px 16px; background: rgba(255,255,255,0.55); }
+        .stat .n { font-size: 28px; font-weight: 700; line-height: 1.15; }
+        .stat .l { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-gray); margin-top: 4px; }
+        .table-wrap { overflow-x: auto; margin: 0 -4px; }
+        table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .data th { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-gray);
+                   text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(15,23,42,0.12); font-weight: 500; white-space: nowrap; }
+        .data td { padding: 12px; border-bottom: 1px solid rgba(15,23,42,0.07); vertical-align: middle; }
+        .data tr:last-child td { border-bottom: none; }
+        .data tfoot td { font-weight: 600; border-top: 1px solid rgba(15,23,42,0.12); border-bottom: none; }
+        .mono { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+        .muted { color: var(--text-gray); }
+        .empty { text-align: center; padding: 30px 12px; color: var(--text-gray); font-size: 14px; }
+        .empty i { display: block; font-size: 26px; margin-bottom: 10px; color: #22d3ee; }
+        .empty strong { display: block; color: var(--text-dark); font-size: 15px; margin-bottom: 4px; }
+        .state-icon { width: 84px; height: 84px; margin: 6px auto 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 34px; }
+        .state-icon.ok { background: rgba(16,185,129,0.12); color: #059669; border: 1px solid rgba(16,185,129,0.35); }
+        .state-icon.bad { background: rgba(239,68,68,0.10); color: #dc2626; border: 1px solid rgba(239,68,68,0.30); }
+        .center { text-align: center; }
+        .btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
+        .btn-primary.inline { width: auto; margin: 0; padding: 13px 26px; }
+        .btn-ghost { display: inline-flex; align-items: center; gap: 8px; padding: 13px 24px; border-radius: 999px; text-decoration: none;
+                     border: 1px solid rgba(14,116,144,0.28); color: var(--eyebrow); font-weight: 600; font-size: 15px; transition: .2s; }
+        .btn-ghost:hover { background: rgba(14,116,144,0.08); }
+        .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+        .section-head h3 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
+        .pill { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--eyebrow);
+                border: 1px solid rgba(14,116,144,0.28); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+        .card-sub { margin: 26px 0 0; padding-top: 22px; border-top: 1px solid rgba(15,23,42,0.08); }
+        body.dark-mode .stat { background: #1b1b1f; border-color: rgba(255,255,255,0.09); }
+        body.dark-mode .data th { border-bottom-color: rgba(255,255,255,0.12); }
+        body.dark-mode .data td { border-bottom-color: rgba(255,255,255,0.07); }
+        body.dark-mode .data tfoot td { border-top-color: rgba(255,255,255,0.12); }
+        body.dark-mode .btn-ghost { color: #67e8f9; border-color: rgba(34,211,238,0.28); }
+        body.dark-mode .state-icon.ok { background: rgba(16,185,129,0.16); color: #34d399; }
+        body.dark-mode .state-icon.bad { background: rgba(239,68,68,0.16); color: #f87171; }
+        body.dark-mode .card-sub { border-top-color: rgba(255,255,255,0.09); }
+        @media (max-width: 700px) { .stat-grid { grid-template-columns: 1fr 1fr; } }
+
+
+        /* ===== add medicine form ===== */
+        .af-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .af-field.full { grid-column: 1 / -1; }
+        .af-field label { display: flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px;
+                          letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-gray); margin-bottom: 7px; }
+        .af-field input, .af-field textarea, .af-field select {
+            width: 100%; box-sizing: border-box; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--border-color);
+            background: rgba(255,255,255,0.55); color: var(--text-dark); font-family: 'Space Grotesk', sans-serif; font-size: 14px; outline: none; transition: .2s; }
+        body.dark-mode .af-field input, body.dark-mode .af-field textarea, body.dark-mode .af-field select {
+            background: #141416; border-color: #334155; color: #f8fafc; }
+        .af-field input:focus, .af-field textarea:focus, .af-field select:focus { border-color: var(--eyebrow); box-shadow: 0 0 0 3px rgba(34,211,238,0.14); }
+        .af-field textarea { min-height: 130px; resize: vertical; }
+        .af-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+        .af-btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 24px; border-radius: 999px; border: none; cursor: pointer;
+                  font-family: 'Space Grotesk', sans-serif; font-size: 14.5px; font-weight: 600; color: #fff;
+                  background: linear-gradient(135deg, #0e7490, #10b981); transition: .2s; text-decoration: none; }
+        .af-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(14,116,144,0.28); }
+        .af-btn.ghost { background: transparent; color: var(--eyebrow); border: 1px solid rgba(14,116,144,0.30); }
+        .af-banner { display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-radius: 12px; font-size: 14px; margin-bottom: 18px; }
+        .af-banner.ok { background: rgba(16,185,129,0.12); color: #0e7490; border: 1px solid rgba(16,185,129,0.30); }
+        .af-banner.bad { background: rgba(220,38,38,0.10); color: #b91c1c; border: 1px solid rgba(220,38,38,0.28); }
+        body.dark-mode .af-banner.ok { color: #6ee7b7; }
+        body.dark-mode .af-banner.bad { color: #fca5a5; }
+        @media (max-width: 700px) { .af-grid { grid-template-columns: 1fr; } }
+
     </style>
 </head>
 <body>
 
     <header class="header">
         <a href="index.php" class="header-left">
-            <img src="logo.png" alt="MediTrust Logo" class="logo-img">
+            <img src="logo.png" alt="MediTrust logo" class="logo-img">
             <div class="logo-text-container">
-                <div class="logo-title"><span class="pharma">Medi</span><span class="secure">Trust</span></div>
+                <div class="logo-title">Medi<span class="accent">Trust</span></div>
                 <div class="logo-tagline">Smart Packaging System</div>
             </div>
         </a>
         <div class="header-right">
-            <a href="index.php" class="btn-dashboard">
-                <i class="fa-solid fa-home"></i> Home
-            </a>
-            <a href="logout.php" class="btn-logout">
-                <i class="fa-solid fa-right-from-bracket"></i> Logout
-            </a>
-            <button class="btn-icon" id="themeToggle" onclick="toggleTheme()">
-                <i class="fa-solid fa-moon" id="themeIcon"></i>
-            </button>
+            <a href="admin_dashboard.php" class="btn-link"><i class="fa-solid fa-table-columns"></i> Dashboard</a>
+            <a href="add_med.php" class="btn-link nav-active"><i class="fa-solid fa-capsules"></i> Add Drug</a>
+            <a href="patients.php" class="btn-link"><i class="fa-solid fa-user-injured"></i> Patients</a>
+            <a href="medicines.php" class="btn-link"><i class="fa-solid fa-pills"></i> Medicines</a>
+            <a href="logout.php" class="btn-link"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+            <button class="btn-icon" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle dark mode"><i class="fa-solid fa-moon" id="themeIcon"></i></button>
         </div>
     </header>
 
-    <main class="main-container">
-        <div class="form-card">
-            
-            <div class="form-header">
-                <i class="fa-solid fa-capsules"></i>
-                <h2>Add New Drug</h2>
-                <p>Enter the medicine details to register it and generate a QR code</p>
-            </div>
+    <main class="main-container wide">
+        <div class="card">
+            <div class="eyebrow">Admin Console</div>
+            <h2>Add New Drug</h2>
+            <p class="sub">Register a medicine, its leaflet and its QR code in one go.</p>
 
             <?php if ($is_success): ?>
-                <div class="alert alert-success">
-                    <i class="fa-solid fa-circle-check"></i> Drug has been successfully added to the system!
-                </div>
+                <div class="af-banner ok"><i class="fa-solid fa-circle-check"></i> Medicine saved with its QR code. It is live on the scan page now.<?= ($leaflet_ar_engine === 'failed' || $leaflet_ar_engine === null) ? ' The Arabic translation failed, so the Arabic view will say it is not available yet. Re-save the drug to try again.' : ' Arabic leaflet translated automatically.' ?><?= (!empty($leaflet_ar_warn) ? ' Check these numbers against the English text: ' . htmlspecialchars(implode(', ', $leaflet_ar_warn)) . '.' : '') ?></div>
+            <?php elseif (!empty($error_msg)): ?>
+                <div class="af-banner bad"><i class="fa-solid fa-triangle-exclamation"></i> <?= htmlspecialchars($error_msg) ?></div>
             <?php endif; ?>
 
-            <?php if (!empty($error_msg)): ?>
-                <div class="alert alert-error">
-                    <i class="fa-solid fa-triangle-exclamation"></i> <?= htmlspecialchars($error_msg) ?>
-                </div>
-            <?php endif; ?>
-
-            <form action="" method="POST" class="form-grid">
-                
-                <div class="form-group">
-                    <label><i class="fa-solid fa-pills"></i> Product Name</label>
-                    <input type="text" class="form-control" name="product_name" placeholder="e.g. Panadol Extra" required>
-                </div>
-
-                <div class="form-group">
-                    <label><i class="fa-solid fa-flask"></i> Generic Name</label>
-                    <input type="text" class="form-control" name="generic_name" placeholder="e.g. Paracetamol" required>
-                </div>
-
-                <div class="form-group">
-                    <label><i class="fa-solid fa-box-open"></i> Dosage Form</label>
-                    <input type="text" class="form-control" name="dosage_form" placeholder="e.g. Tablet" required>
-                </div>
-
-                <div class="form-group">
-                    <label><i class="fa-solid fa-weight-scale"></i> Strength</label>
-                    <input type="text" class="form-control" name="strength" placeholder="e.g. 500 mg" required>
-                </div>
-
-                <div class="form-group">
-                    <label><i class="fa-solid fa-temperature-half"></i> Storage Conditions</label>
-                    <input type="text" class="form-control" name="storage_temp" placeholder="e.g. Store below 25°C" required>
-                </div>
-
-                <div class="form-group">
-                    <label><i class="fa-solid fa-triangle-exclamation" style="color: #ef4444;"></i> Max Daily Dose</label>
-                    <input type="text" class="form-control" name="max_daily_dose" placeholder="e.g. 8 Tablets / 24 Hours" required>
-                </div>
-
-                <div class="form-group full-width">
-                    <label><i class="fa-solid fa-file-medical"></i> Full Leaflet</label>
-                    <textarea class="form-control" name="leaflet_text" placeholder="Enter the full medical leaflet details here..." required></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label><i class="fa-solid fa-photo-film"></i> Media Type</label>
-                    <select class="form-control" name="media_type">
-                        <option value="none">No Media (Text Only)</option>
-                        <option value="image">Image (URL or Local Path)</option>
-                        <option value="video">Video (YouTube URL)</option>
-                        <option value="external_3d">Custom 3D Model (Spline Link)</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label><i class="fa-solid fa-link"></i> Media Link (Optional)</label>
-                    <input type="text" class="form-control" name="media_url" placeholder="e.g. YouTube, Image path, or Spline 3D Link">
-                </div>
-
-                <div class="form-group">
-                    <label><i class="fa-solid fa-qrcode"></i> QR Code Hash</label>
-                    <input type="text" class="form-control" name="qr_hash" placeholder="Enter the generated QR code string" required>
+            <form method="POST" action="add_med.php">
+                <div class="af-grid">
+                    <div class="af-field">
+                        <label><i class="fa-solid fa-pills"></i> Product Name</label>
+                        <input type="text" name="product_name" placeholder="e.g. Panadol Extra" required>
+                    </div>
+                    <div class="af-field">
+                        <label><i class="fa-solid fa-flask"></i> Generic Name</label>
+                        <input type="text" name="generic_name" placeholder="e.g. Paracetamol">
+                    </div>
+                    <div class="af-field">
+                        <label><i class="fa-solid fa-capsules"></i> Dosage Form</label>
+                        <input type="text" name="dosage_form" placeholder="e.g. Tablet">
+                    </div>
+                    <div class="af-field">
+                        <label><i class="fa-solid fa-weight-scale"></i> Strength</label>
+                        <input type="text" name="strength" placeholder="e.g. 500 mg">
+                    </div>
+                    <div class="af-field">
+                        <label><i class="fa-solid fa-temperature-low"></i> Storage Conditions</label>
+                        <input type="text" name="storage_temp" placeholder="e.g. Store below 25C">
+                    </div>
+                    <div class="af-field">
+                        <label><i class="fa-solid fa-triangle-exclamation"></i> Max Daily Dose</label>
+                        <input type="text" name="max_daily_dose" placeholder="e.g. 8 Tablets / 24 Hours">
+                    </div>
+                    <div class="af-field full">
+                        <label><i class="fa-solid fa-file-medical"></i> Full Leaflet - English</label>
+                        <textarea name="leaflet_text_en" placeholder="Enter the full medical leaflet in English..." required></textarea>
+                    </div>
+                    <div class="af-field full">
+                        <label><i class="fa-solid fa-language"></i> Arabic Leaflet</label>
+                        <div class="af-note" style="font-size:13px;color:var(--text-gray);margin:-2px 0 2px;">
+                            Generated automatically from the English leaflet when you save. You do not type it here.
+                        </div>
+                    </div>
+                    <div class="af-field">
+                        <label><i class="fa-solid fa-photo-film"></i> Media Type</label>
+                        <select name="media_type">
+                            <option value="none">None</option>
+                            <option value="image">Image</option>
+                            <option value="video">Video</option>
+                        </select>
+                    </div>
+                    <div class="af-field">
+                        <label><i class="fa-solid fa-link"></i> Media Link (optional)</label>
+                        <input type="text" name="media_url" placeholder="https://...">
+                    </div>
+                    <div class="af-field">
+                        <label><i class="fa-solid fa-qrcode"></i> QR Code Hash (scan result)</label>
+                        <input type="text" name="qr_hash" placeholder="Paste the code carried by the box" required>
+                    </div>
+                    <div class="af-field">
+                        <label><i class="fa-regular fa-calendar"></i> Expiry Date</label>
+                        <input type="date" name="expiry_date" required>
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label><i class="fa-regular fa-calendar-days"></i> Expiry Date</label>
-                    <input type="date" class="form-control" name="expiry_date" required>
+                <div class="af-actions">
+                    <a href="admin_dashboard.php" class="af-btn ghost"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+                    <button type="submit" class="af-btn"><i class="fa-solid fa-floppy-disk"></i> Save to System</button>
                 </div>
-
-                <button type="submit" class="btn-submit">
-                    <i class="fa-solid fa-cloud-arrow-up"></i> Save Drug to System
-                </button>
-
             </form>
-
         </div>
     </main>
-
-    <footer class="footer">
-        Made by <span class="f-pharma">Medi</span><span class="f-secure">Trust</span> Team © 2026
-    </footer>
 
     <script>
         function toggleTheme() {
             document.body.classList.toggle('dark-mode');
-            const isDarkMode = document.body.classList.contains('dark-mode');
-            document.getElementById('themeIcon').className = isDarkMode ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-            localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
+            const isDark = document.body.classList.contains('dark-mode');
+            document.getElementById('themeIcon').className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
         }
-        if(localStorage.getItem('theme') === 'dark') {
+        if (localStorage.getItem('theme') === 'dark') {
             document.body.classList.add('dark-mode');
             document.getElementById('themeIcon').className = 'fa-solid fa-sun';
         }

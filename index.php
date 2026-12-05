@@ -267,19 +267,25 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
         </a>
         <div class="header-right">
             <a href="index.php" class="btn-scan"><i class="fa-solid fa-qrcode"></i> Scan</a>
+            <?php if (isset($_SESSION['user_id']) && (!isset($_SESSION['role']) || $_SESSION['role'] !== 'vip')): ?>
+                <a href="my_scans.php" class="btn-scan"><i class="fa-solid fa-clock-rotate-left"></i> My scans</a>
+            <?php endif; ?>
             
-            <?php 
-            // زرار إضافة الدواء يظهر للـ VIP فقط
-            if (isset($_SESSION['role']) && $_SESSION['role'] === 'vip'): 
-            ?>
+            <?php $is_vip = (isset($_SESSION['role']) && $_SESSION['role'] === 'vip'); ?>
+            <?php if ($is_vip): ?>
+                <a href="admin_dashboard.php" class="btn-admin"><i class="fa-solid fa-table-columns"></i> Dashboard</a>
                 <a href="add_med.php" class="btn-admin"><i class="fa-solid fa-capsules"></i> Add Drug</a>
+                <a href="patients.php" class="btn-admin"><i class="fa-solid fa-user-injured"></i> Patients</a>
+                <a href="medicines.php" class="btn-admin"><i class="fa-solid fa-pills"></i> Medicines</a>
             <?php endif; ?>
 
             <?php 
             // لو المستخدم مسجل دخول (سواء مريض أو دكتور)، نظهرله التنبيهات وزرار الخروج
             if (isset($_SESSION['user_id'])): 
             ?>
-                <a href="reminders.php" class="btn-reminders"><i class="fa-solid fa-bell"></i> Reminders</a>
+                <?php if (!$is_vip): ?>
+                    <a href="reminders.php" class="btn-reminders"><i class="fa-solid fa-bell"></i> Reminders</a>
+                <?php endif; ?>
                 <a href="logout.php" class="btn-logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
             <?php else: ?>
                 <a href="login.php" class="btn-reminders" style="border-color: var(--pharma-blue); color: var(--pharma-blue);"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
@@ -290,10 +296,20 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
         </div>
     </header>
     <nav class="mobile-menu" id="mobileMenu" aria-label="Main menu">
-        <a href="add_med.php" class="mm-admin"><i class="fa-solid fa-capsules"></i> Add Drug</a>
-        <a href="reminders.php" class="mm-reminders"><i class="fa-solid fa-bell"></i> Reminders</a>
-        <a href="logout.php" class="mm-logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
-        <a href="login.php" class="mm-login"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
+        <?php if (!empty($is_vip)): ?>
+            <a href="admin_dashboard.php" class="mm-admin"><i class="fa-solid fa-table-columns"></i> Dashboard</a>
+            <a href="add_med.php" class="mm-admin"><i class="fa-solid fa-capsules"></i> Add Drug</a>
+            <a href="patients.php" class="mm-admin"><i class="fa-solid fa-user-injured"></i> Patients</a>
+            <a href="medicines.php" class="mm-admin"><i class="fa-solid fa-pills"></i> Medicines</a>
+        <?php endif; ?>
+        <?php if (isset($_SESSION['user_id'])): ?>
+            <?php if (empty($is_vip)): ?>
+                <a href="reminders.php" class="mm-reminders"><i class="fa-solid fa-bell"></i> Reminders</a>
+            <?php endif; ?>
+            <a href="logout.php" class="mm-logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+        <?php else: ?>
+            <a href="login.php" class="mm-login"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
+        <?php endif; ?>
     </nav>
 
 
@@ -361,10 +377,10 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
                 return response.json();
             })
             .then(data => {
-                if (data.scan_count >= 5 || data.status === 'Suspicious' || data.status === 'Dangerous') {
+                if (data.status === 'Counterfeit' || data.status === 'Dangerous') {
                     window.location.href = 'scan_alert.php?status=' + encodeURIComponent(data.status) + '&msg=' + encodeURIComponent(data.message) + '&hash=' + encodeURIComponent(decodedText) + '&count=' + data.scan_count;
                 } 
-                else if (data.status === 'Safe') {
+                else if (data.status === 'Safe' || data.status === 'Expired' || data.status === 'Suspicious') {
                     // التوجيه لصفحة النتيجة الخضراء الأول
                     window.location.href = 'scan_result.php?id=' + data.medicine_id;
                 }

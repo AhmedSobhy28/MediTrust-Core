@@ -1,5 +1,11 @@
 <?php
 // تأكد إن مسار ملف الاتصال بقاعدة البيانات صحيح بناءً على هيكل مشروعك
+session_start();
+// Only the admin account may wipe the scan history.
+if (empty($_SESSION['is_admin'])) {
+    header("Location: login.php");
+    exit;
+}
 require 'backend/db.php'; 
 
 try {
