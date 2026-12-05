@@ -133,6 +133,8 @@ if (!function_exists('meditrust_send_via_brevo')) {
                 'email' => $from,
             ),
             'to' => array(array('email' => $to)),
+            // الرد على التنبيه يروح لعنوان المرسل، مش لعنوان Brevo اللي بيظهر مكانه
+            'replyTo' => array(array('email' => $from)),
             'subject' => $subject,
             'htmlContent' => $html,
         );
