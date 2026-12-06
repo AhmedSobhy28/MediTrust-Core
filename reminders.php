@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/backend/session.php';
 if (!isset($_SESSION['user_id'])) { 
     $_SESSION['redirect_to'] = 'reminders.php';
     header("Location: login.php");
@@ -13,8 +13,15 @@ if (isset($_SESSION['role']) && $_SESSION['role'] === 'vip') {
 }
 
 require 'backend/db.php';
+require_once __DIR__ . '/backend/csrf.php';
 
 $dayNames = ['0'=>'Sun', '1'=>'Mon', '2'=>'Tue', '3'=>'Wed', '4'=>'Thu', '5'=>'Fri', '6'=>'Sat'];
+
+// A reminder may only be added, edited or deleted from a form this site rendered.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !meditrust_csrf_ok()) {
+    header("Location: reminders.php");
+    exit;
+}
 
 // كود إضافة أو تعديل تذكير
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_reminder'])) {
@@ -239,6 +246,7 @@ $reminders = $stmt_list->fetchAll();
             </div>
 
             <form action="" method="POST" id="reminderForm">
+                <?= meditrust_csrf_field() ?>
                 <input type="hidden" name="reminder_id" id="reminder_id" value="">
                 
                 <div class="form-group">
@@ -319,6 +327,7 @@ $reminders = $stmt_list->fetchAll();
                             </button>
 
                             <form method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this reminder?');">
+                                <?= meditrust_csrf_field() ?>
                                 <input type="hidden" name="delete_action" value="1">
                                 <input type="hidden" name="delete_ids[]" value="<?= $rem['id'] ?>">
                                 <button type="submit" class="btn-action btn-delete" title="Delete Reminder">

@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/backend/session.php';
 require 'backend/db.php';
 
 // لو المستخدم مسجل دخوله فعلاً وفتح صفحة اللوجين بالغلط، نرجعه للرئيسية

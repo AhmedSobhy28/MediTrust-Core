@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/backend/session.php';
 if (!isset($_SESSION['user_id'])) {
     $_SESSION['redirect_to'] = 'my_scans.php';
     header("Location: login.php");

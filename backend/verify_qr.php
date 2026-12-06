@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/session.php';
 // إعداد نوع المحتوى ليكون JSON لسهولة قراءته في الـ JavaScript
 header('Content-Type: application/json');
 

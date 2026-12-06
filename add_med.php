@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/backend/session.php';
 
 // 1. التأكد من تسجيل الدخول
 if (!isset($_SESSION['user_id'])) { 
@@ -16,6 +16,7 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'vip') {
 }
 
 require 'backend/db.php';
+require_once __DIR__ . '/backend/csrf.php';
 
 $is_success = false;
 $error_msg = "";
@@ -30,7 +31,9 @@ $fv = function ($key, $default = '') {
     return htmlspecialchars($val, ENT_QUOTES);
 };
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !meditrust_csrf_ok()) {
+    $error_msg = 'This form expired before it was sent. Reload the page and try again.';
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         $allow_no_arabic = (isset($_POST['allow_no_arabic']) && $_POST['allow_no_arabic'] === '1');
         $leaflet_en = trim((string) ($_POST['leaflet_text_en'] ?? ''));
@@ -312,6 +315,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
 
             <form method="POST" action="add_med.php">
+                <?= meditrust_csrf_field() ?>
                 <div class="af-grid">
                     <div class="af-field">
                         <label><i class="fa-solid fa-pills"></i> Product Name</label>

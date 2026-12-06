@@ -1,6 +1,7 @@
 <?php
-session_start();
+require_once __DIR__ . '/backend/session.php';
 require 'backend/db.php';
+require_once __DIR__ . '/backend/csrf.php';
 
 // لو المستخدم مسجل دخوله فعلاً وفتح صفحة إنشاء حساب بالغلط، نرجعه للرئيسية
 if (isset($_SESSION['user_id']) || isset($_SESSION['email'])) {
@@ -11,7 +12,9 @@ if (isset($_SESSION['user_id']) || isset($_SESSION['email'])) {
 $error = '';
 $success = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !meditrust_csrf_ok()) {
+    $error = 'This form expired before it was sent. Reload the page and try again.';
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $name = trim($_POST['name'] ?? '');
     $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
@@ -375,6 +378,7 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
             <?php endif; ?>
 
             <form action="" method="POST">
+                <?= meditrust_csrf_field() ?>
                 <div class="form-group">
                     <label><i class="fa-solid fa-user"></i> Full name</label>
                     <input type="text" class="form-control" name="name" placeholder="e.g. Ahmed Sobhy" required>
