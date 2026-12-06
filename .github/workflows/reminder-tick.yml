@@ -1,0 +1,36 @@
+name: MediTrust reminder tick
+
+# مؤقت تاني مستقل عن reminder-pinger.yml
+# ليه؟ جدولة reminder-pinger.yml على main ماشتغلتش ولا مرة بعد ما اتحط هناك،
+# مع إن الملف سليم والـ workflow ظاهر وشغال على الـ push. الملف ده جديد
+# باسم جديد عشان GitHub يسجله من الأول زي أي workflow جديد.
+# نفس السكربت ونفس الـ secret، فمفيش أي منطق جديد هنا.
+
+on:
+  schedule:
+    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install puppeteer-core (drives the Chrome already on the runner)
+        run: npm install --no-save puppeteer-core@23
+
+      - name: Ping the reminder endpoint from a real browser
+        env:
+          CRON_KEY: ${{ secrets.MEDITRUST_CRON_KEY }}
+        run: node .github/scripts/ping-reminders.mjs
