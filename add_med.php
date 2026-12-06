@@ -253,7 +253,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !meditrust_csrf_ok()) {
         @media (max-width: 700px) { .stat-grid { grid-template-columns: 1fr 1fr; } }
 
 
-        /* ===== add medicine form ===== */
+        /* add medicine form */
         .af-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
         .af-field.full { grid-column: 1 / -1; }
         .af-field label { display: flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px;

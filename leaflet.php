@@ -255,7 +255,7 @@ $lang_qs = $found ? 'hash=' . urlencode((string) $qr['qr_hash']) : '';
 
         .leaflet-card { background: var(--card-bg); border-radius: 20px; padding: 40px; box-shadow: 0 10px 40px rgba(0,0,0,0.04); transition: 0.3s; border-top: 5px solid var(--verdict); box-sizing: border-box; }
         
-        /* ===== toolbar: one segmented size control, two ghost buttons, all neutral ===== */
+        /* toolbar: one segmented size control, two ghost buttons, all neutral */
         .lt-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 26px; }
         .lt-seg { display: inline-flex; align-items: stretch; height: 42px; border: 1px solid var(--border-color);
                   border-radius: 11px; background: var(--card-bg); overflow: hidden; flex: 0 0 auto; }
@@ -337,7 +337,7 @@ $lang_qs = $found ? 'hash=' . urlencode((string) $qr['qr_hash']) : '';
         }
     
 
-        /* ===== verdict / expired banners ===== */
+        /* verdict / expired banners */
         .alert-strip { width: 100%; box-sizing: border-box; padding: 16px 20px; display: flex; align-items: center; gap: 14px;
                        font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 15px; line-height: 1.45; }
         .alert-strip i { font-size: 22px; flex: 0 0 auto; }
@@ -377,7 +377,7 @@ $lang_qs = $found ? 'hash=' . urlencode((string) $qr['qr_hash']) : '';
         body.dark-mode .vb-counterfeit { background: rgba(127,29,29,0.28); color: #fecaca; }
         body.dark-mode .vb-counterfeit .vb-pill { color: #fecaca; }
 
-        /* ===== leaflet body blocks ===== */
+        /* leaflet body blocks */
         .leaf-block { font-size: 16px; line-height: 1.7; color: var(--text-dark); }
         .leaf-block + .leaf-block { margin-top: 18px; padding-top: 18px; border-top: 1px dashed var(--border-color); }
         .leaf-ar { direction: rtl; text-align: right; font-family: 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif;
@@ -390,7 +390,7 @@ $lang_qs = $found ? 'hash=' . urlencode((string) $qr['qr_hash']) : '';
         .leaf-empty .le-en { font-size: 14px; color: var(--text-gray); }
 
 
-        /* ===== invalid scan page ===== */
+        /* invalid scan page */
         .invalid-card { max-width: 560px; margin: 40px auto; background: var(--card-bg); border-radius: 20px; padding: 40px 30px;
                         text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.06); border-top: 5px solid var(--danger-text); }
         .invalid-card .ic-icon { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 18px; display: flex; align-items: center;
@@ -402,7 +402,7 @@ $lang_qs = $found ? 'hash=' . urlencode((string) $qr['qr_hash']) : '';
                         background: var(--ink); color: var(--card-bg); text-decoration: none; font-weight: 700; font-size: 15px; }
         body.dark-mode .invalid-card { background: #1e293b; }
 
-        /* ===== print: paper, not screen ===== */
+        /* print: paper, not screen */
         @page {
             size: A4;
             margin: 0;
@@ -558,7 +558,7 @@ $lang_qs = $found ? 'hash=' . urlencode((string) $qr['qr_hash']) : '';
 
     
 
-        /* ===== language mode ===== */
+        /* language mode */
         html[dir="rtl"] body { font-family: 'Cairo', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif; }
         html[dir="rtl"] .leaf-block, html[dir="rtl"] .info-value, html[dir="rtl"] .info-label,
         html[dir="rtl"] .verdict-banner h3, html[dir="rtl"] .verdict-banner p,

@@ -215,7 +215,7 @@ foreach ($medicines as $row) { $total_scans += (int) $row['scans']; }
         body.dark-mode .card-sub { border-top-color: rgba(255,255,255,0.09); }
         @media (max-width: 700px) { .stat-grid { grid-template-columns: 1fr 1fr; } }
 
-        /* ---- delete control ---- */
+        /* delete control */
         .row-del { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
                    border: 1px solid rgba(220,38,38,0.28); background: transparent; color: #b91c1c; cursor: pointer; transition: .2s; }
         .row-del:hover { background: rgba(220,38,38,0.10); border-color: rgba(220,38,38,0.5); }

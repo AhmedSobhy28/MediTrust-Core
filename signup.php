@@ -219,7 +219,7 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
         /* استجابة الموبايل */
         @media (max-width: 600px) { .header { flex-direction: column; } }
 
-        /* ---- combined design additions ---- */
+        /* combined design additions */
         .how-strip { max-width: 900px; margin: 0 auto 40px auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
         .how-step { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 18px 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
         .how-num { width: 26px; height: 26px; border-radius: 50%; background: var(--gradient-primary); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
@@ -252,7 +252,7 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
             .btn-icon { width: 38px; height: 38px; flex: 0 0 auto; }
         }
         @media (max-width: 420px) { .trust-badge { font-size: 11.5px; padding: 6px 10px; gap: 6px; } }
-/* ---- design refresh ---- */
+/* design refresh */
         body { font-family: 'Space Grotesk', system-ui, sans-serif; background: linear-gradient(180deg, #eef3f8 0%, #e2e9f1 100%); }
         body::before, body::after { content: ""; position: fixed; border-radius: 50%; filter: blur(90px); z-index: -1; pointer-events: none; }
         body::before { width: 420px; height: 420px; background: rgba(56,189,248,0.22); top: -120px; left: -100px; }
@@ -289,12 +289,12 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
         body.dark-mode #reader img { filter: invert(1) brightness(1.15); }
         body.dark-mode .btn-icon { background: #1b1b1f; border-color: rgba(255,255,255,0.09); color: #F4F4F5; }
     
-        /* ---- v4: layout balance ---- */
+        /* layout balance */
         .main-container { display: flex; flex-direction: column; padding: 34px 20px 40px; }
         .main-container > .scanner-card { margin-top: auto; }
         .main-container > .how-strip { margin-bottom: auto; }
         @media (max-width: 600px) { .main-container { padding: 20px 16px 28px; } }
-        /* ---- v4: secondary action inside the scanner ---- */
+        /* secondary action inside the scanner */
         #html5-qrcode-anchor-scan-type-change { display: inline-flex; align-items: center; justify-content: center; margin-top: 16px; padding: 11px 24px; border-radius: 999px; border: 1px solid rgba(14,116,144,0.28); background: rgba(255,255,255,0.92); color: #0e7490; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 14px; font-weight: 600; text-decoration: none !important; cursor: pointer; box-shadow: 0 2px 10px rgba(15,23,42,0.05); transition: border-color .2s, background .2s, box-shadow .2s, transform .2s; }
         #html5-qrcode-anchor-scan-type-change:hover { border-color: #22d3ee; background: #ecfeff; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(14,116,144,0.15); }
         #html5-qrcode-button-file-selection { padding: 10px 20px; border-radius: 999px; border: 1px solid rgba(14,116,144,0.28); background: rgba(255,255,255,0.92); color: #0e7490; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 13.5px; font-weight: 600; cursor: pointer; }
@@ -302,7 +302,7 @@ body.dark-mode .btn-logout:hover { background-color: #ef4444; color: white; box-
         body.dark-mode #html5-qrcode-anchor-scan-type-change:hover { background: rgba(34,211,238,0.12); }
     
 
-        /* ===== auth pages ===== */
+        /* auth pages */
         .auth-main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 20px; width: 100%; box-sizing: border-box; }
         .auth-card { position: relative; width: 100%; max-width: 460px; background: rgba(255,255,255,0.72);
                      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(15,23,42,0.10);

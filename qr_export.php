@@ -170,7 +170,7 @@ $code_count = count($codes);
         @media (max-width: 700px) { .stat-grid { grid-template-columns: 1fr 1fr; } }
 
 
-        /* ===== QR export (labels) ===== */
+        /* QR export (labels) */
         .qx-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
         .qx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
         .qx-label { border: 1px solid var(--border-color); border-radius: 18px; padding: 16px 14px; text-align: center;

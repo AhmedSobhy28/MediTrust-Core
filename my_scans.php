@@ -181,7 +181,7 @@ $scan_count = count($scans);
         }
     
 
-        /* ===== My scans (patient) ===== */
+        /* My scans (patient) */
         .ms-eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-gray); margin-bottom: 8px; }
         .ms-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
         .ms-list { display: flex; flex-direction: column; }
