@@ -217,7 +217,7 @@ try {
         .footer { text-align: center; padding: 22px; margin-top: auto; font-size: 12px; font-weight: 600; color: var(--text-gray); border-top: 1px solid var(--border-color); }
         .footer .f-accent { color: var(--secure-green); }
 
-        /* ---- design refresh ---- */
+        /* design refresh */
         body { font-family: 'Space Grotesk', system-ui, sans-serif; background: linear-gradient(180deg, #eef3f8 0%, #e2e9f1 100%); }
         body::before, body::after { content: ""; position: fixed; border-radius: 50%; filter: blur(90px); z-index: -1; pointer-events: none; }
         body::before { width: 420px; height: 420px; background: rgba(56,189,248,0.22); top: -120px; left: -100px; }

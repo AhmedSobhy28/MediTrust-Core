@@ -119,9 +119,7 @@ body {
 
 /* --- باقي التنسيقات باستخدام المتغيرات --- */
 /* تأكد إن كل حاوية كروت بتاخد الـ card-bg عشان تتغير في الـ Dark Mode */
-/* =========================================
-   تأثيرات قسم الكاميرا (Modern Animated Scanner)
-   ========================================= */
+/* تأثيرات قسم الكاميرا (Modern Animated Scanner) */
 .scanner-section {
     display: flex;
     flex-direction: column;
@@ -184,9 +182,7 @@ body {
     transition: var(--transition);
 }
 
-/* =========================================
-   تنسيق قسم المشرفين (Supervised By)
-   ========================================= */
+/* تنسيق قسم المشرفين (Supervised By) */
 .supervisors {
     text-align: center;
     margin-top: 40px;
@@ -368,9 +364,7 @@ body {
 .alert-error { background: #fde8e8; color: #c81e1e; }
 .alert-success { background: #def7ec; color: #03543f; }
 
-/* =========================================
-   1. إصلاح قسم المشرفين (Supervisors)
-   ========================================= */
+/* 1. إصلاح قسم المشرفين (Supervisors) */
 .supervisors {
     text-align: center;
     margin-top: 40px;
@@ -395,9 +389,7 @@ body {
     color: var(--primary-color) !important;
 }
 
-/* =========================================
-   2. تجميل الكاميرا وإخفاء المربع الأسود المزعج
-   ========================================= */
+/* 2. تجميل الكاميرا وإخفاء المربع الأسود المزعج */
 /* إجبار خلفية الكاميرا تكون شفافة تماماً */
 #reader {
     background: transparent !important;
@@ -434,9 +426,7 @@ body {
     margin-top: 10px;
 }
 
-/* =========================================
-   9. إعدادات الموبايل (Responsive Design)
-   ========================================= */
+/* 9. إعدادات الموبايل (Responsive Design) */
 /* إجبار الأيقونات إنها متنفصلش عن الكلمات */
 .nav-links a {
     display: flex;
