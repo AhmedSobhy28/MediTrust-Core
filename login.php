@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($user && password_verify($password, $user['password'])) {
         
-        // جلب الدور المختار من الواجهة والتحقق من مطابقته مع قاعدة البيانات
+        // الدور المختار في الفورم لازم يطابق الدور المسجل
         $selected_role = $_POST['login_role'] ?? 'user';
 
         if ($user['role'] !== $selected_role) {
@@ -34,11 +34,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['user_name'] = $user['name'];
             $_SESSION['email'] = $user['email']; 
             
-            // --- السطر الجديد لإضافة الصلاحية ---
             $_SESSION['role'] = $user['role']; 
             // The doctor (vip) account is the site admin: it can add medicines and QR codes.
             $_SESSION['is_admin'] = ($user['role'] === 'vip');
-            // ------------------------------------
 
             if (isset($_SESSION['redirect_to'])) {
                 $redirect_url = $_SESSION['redirect_to'];

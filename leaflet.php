@@ -9,7 +9,7 @@ require 'backend/links.php';
 $hash = trim((string) ($_GET['hash'] ?? ''));
 $legacy_id = (int) ($_GET['id'] ?? 0);
 
-// ---- language: chosen per visitor, remembered in the session ----
+// اللغة بتتختار من الرابط، وبتتفتكر في الـ session
 $lang = strtolower(trim((string) ($_GET['lang'] ?? '')));
 if ($lang !== 'ar' && $lang !== 'en') {
     $lang = ($_SESSION['leaflet_lang'] ?? '') === 'ar' ? 'ar' : 'en';
@@ -847,7 +847,7 @@ $lang_qs = $found ? 'hash=' . urlencode((string) $qr['qr_hash']) : '';
             }
         }
 
-        // ---- Read Aloud: reads the page in the selected language only ----
+        // قراءة الصفحة بصوت عالي باللغة المختارة بس
         let speaking = false;
         const readBtn = document.getElementById('readAloudBtn');
         const voiceNotice = document.getElementById('voiceNotice');
@@ -967,7 +967,7 @@ $lang_qs = $found ? 'hash=' . urlencode((string) $qr['qr_hash']) : '';
             if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); }
         });
 
-        // ---- print sheet: QR of this code, plus the print date line ----
+        // ورقة الطباعة: QR الكود وتاريخ الطباعة
         (function () {
             var qrEl = document.getElementById('printQr');
             var qrTarget = <?= json_encode($found ? meditrust_leaflet_url($qr['qr_hash']) : '') ?>;

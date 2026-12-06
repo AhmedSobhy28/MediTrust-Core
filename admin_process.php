@@ -41,19 +41,19 @@ if ($name === '' || $qr_hash === '' || $expiry === '') {
     try {
         $pdo->beginTransaction();
 
-        // 0. منع تكرار نفس كود الـ QR
+        // نفس كود الـ QR ميتسجلش مرتين
         $check = $pdo->prepare("SELECT id FROM qr_codes WHERE qr_hash = ? LIMIT 1");
         $check->execute([$qr_hash]);
         if ($check->fetch()) {
             throw new RuntimeException('This QR code hash is already registered.');
         }
 
-        // 1. إضافة الدواء (الأعمدة الإجبارية اللي مش في الفورم بتتكتب فاضية)
+        // الأعمدة الإجبارية اللي مش في الفورم بتتكتب فاضية
         $stmt1 = $pdo->prepare("INSERT INTO medicines (product_name, generic_name, dosage_form, storage_temp, leaflet_text) VALUES (?, '', '', '', ?)");
         $stmt1->execute([$name, $leaflet]);
         $med_id = $pdo->lastInsertId();
 
-        // 2. إضافة الـ QR Code (batch_number إجبارى في الداتا بيز)
+        // batch_number إجبارى في الداتا بيز
         $stmt2 = $pdo->prepare("INSERT INTO qr_codes (medicine_id, qr_hash, batch_number, expiry_date) VALUES (?, ?, ?, ?)");
         $stmt2->execute([$med_id, $qr_hash, $batch, $expiry]);
 

@@ -1,28 +1,23 @@
 <?php
-// ظبط توقيت السيرفر على توقيت مصر
 date_default_timezone_set('Africa/Cairo');
 
-// الاتصال بقاعدة البيانات
 require_once 'backend/db.php'; 
 
-// استلام ID الدواء اللي الباك اند بعته
 $med_id = intval($_GET['id'] ?? 0);
 
-// البحث عن الدواء في الداتا بيز
 $stmt = $pdo->prepare("SELECT * FROM medicines WHERE id = ? LIMIT 1");
 $stmt->execute([$med_id]);
 $medicine = $stmt->fetch();
 
 if (!$medicine) {
-    // لو الـ QR Code اتقرأ بس ملوش وجود في الداتا بيز، اطرده لصفحة الخطر الحمراء
+    // الدوا مش موجود، يبقى صفحة التحذير
     header("Location: scan_alert.php?id=" . $med_id);
     exit();
 }
 
-// الوقت بتوقيت القاهرة
 $scan_time = date('d M Y - h:i A');
 
-// حل مشكلة اسم الدواء: التركيز على الاسم التجاري (Product Name) فقط
+// الاسم التجاري هو اللي بيتعرض لو موجود
 $med_name = 'Unknown Medicine';
 if (!empty($medicine['product_name'])) {
     $med_name = $medicine['product_name'];
@@ -36,7 +31,7 @@ if (!empty($medicine['product_name'])) {
     $med_name = $medicine['name'];
 }
 
-// ---- الحالة والتحقق: منطق مشترك مع leaflet.php ----
+// نفس حساب الحالة اللي في leaflet.php
 require_once 'backend/verdict.php';
 $verdict = meditrust_verdict($pdo, $medicine);
 extract($verdict, EXTR_OVERWRITE);

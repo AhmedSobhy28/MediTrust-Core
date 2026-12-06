@@ -1,33 +1,29 @@
 <?php
 require_once __DIR__ . '/session.php';
-// إعداد نوع المحتوى ليكون JSON لسهولة قراءته في الـ JavaScript
 header('Content-Type: application/json');
 
-// استدعاء ملف الاتصال بقاعدة البيانات
 require __DIR__ . '/db.php';
 require __DIR__ . '/links.php';
 
-// 1. استقبال البيانات القادمة من الـ JavaScript (الكاميرا)
 $input = json_decode(file_get_contents('php://input'), true);
 // A label can carry the leaflet URL (new) or the bare hash (old). Both resolve
 // to the same code, so the scanner keeps working on existing packaging.
 $scanned_payload = isset($input['qr_hash']) ? trim((string) $input['qr_hash']) : '';
 $qr_hash = meditrust_hash_from_payload($scanned_payload);
-$ip_address = $_SERVER['REMOTE_ADDR']; // التقاط الـ IP كجزء من تحديد الموقع
+// الـ IP جزء من تحديد مكان المسح
+$ip_address = $_SERVER['REMOTE_ADDR'];
 
-// التأكد من وجود كود تم مسحه
 if($qr_hash === '') {
     echo json_encode(['status' => 'Error', 'message' => 'No QR code provided.']);
     exit;
 }
 
 try {
-    // 2. البحث عن الـ QR Code في قاعدة البيانات 
     $stmt = $pdo->prepare("SELECT * FROM qr_codes WHERE qr_hash = :hash");
     $stmt->execute(['hash' => $qr_hash]);
     $qr_data = $stmt->fetch();
 
-    // إذا لم يتم العثور على الكود إطلاقاً (مضروب 100%)
+    // الكود مش متسجل خالص
     if(!$qr_data) {
         // بنسجل المسحة المجهولة عشان الدكتور يشوفها في لوحة التحكم
         $unkCount = 1;
@@ -52,7 +48,7 @@ try {
 
     $qr_id = $qr_data['id'];
 
-    // 3. فحص الصلاحية (Expired Product)
+    // منتهي الصلاحية: بنسجله في السجل وبنرفضه
     $current_date = date('Y-m-d');
     if($current_date > $qr_data['expiry_date']) { 
         // بنسجل المسحة المنتهية كمان عشان تظهر في سجل المريض وفي العدادات
@@ -70,7 +66,6 @@ try {
         exit;
     }
 
-    // 4. فحص سجل المسحات السابقة (Scan History) لحساب العداد الحقيقي من الداتا بيز
     $stmtHistory = $pdo->prepare("SELECT * FROM scan_history WHERE qr_code_id = :id");
     $stmtHistory->execute(['id' => $qr_id]);
     $total_scans_before_this = $stmtHistory->rowCount();
@@ -78,8 +73,6 @@ try {
     // رقم المسحة الحالية (لو متسجل 4 مرات قبل كده، دي هتبقى رقم 5)
     $current_scan_number = $total_scans_before_this + 1;
 
-    // 5. تطبيق خوارزمية الحالة (Status Logic الذكية)
-    // 5. تطبيق خوارزمية الحالة (Status Logic الذكية)
     $status = 'Safe';
     $message = 'Product Verified. Authentic Product.';
 
@@ -96,7 +89,6 @@ try {
         error_log('MediTrust anomaly check failed: ' . $e->getMessage());
     }
 
-    // 6. تسجيل عملية المسح الحالية في قاعدة البيانات
     $scan_user_id = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
     $stmtInsert = $pdo->prepare("INSERT INTO scan_history (qr_code_id, ip_address, status_result, user_id) VALUES (:id, :ip, :status, :uid)");
     $stmtInsert->execute([
@@ -106,12 +98,11 @@ try {
         'uid' => $scan_user_id
     ]);
 
-    // 7. إرسال النتيجة النهائية للواجهة الأمامية
     echo json_encode([
         'status' => $status, 
         'message' => $message,
         'medicine_id' => $qr_data['medicine_id'],
-        'scan_count' => $current_scan_number // بنبعت العداد للفرونت إند عشان يعرضه
+        'scan_count' => $current_scan_number
     ]);
 
 } catch (PDOException $e) {

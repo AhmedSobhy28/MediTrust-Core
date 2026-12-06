@@ -1,14 +1,14 @@
 <?php
 require_once __DIR__ . '/backend/session.php';
 
-// 1. التأكد من تسجيل الدخول
+// الدخول مطلوب
 if (!isset($_SESSION['user_id'])) { 
     $_SESSION['redirect_to'] = 'add_med.php';
     header("Location: login.php");
     exit();
 }
 
-// 2. التأكد من وجود الصلاحية وأنها VIP حصراً
+// إضافة دواء للدكتور المعتمد بس
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'vip') {
     // طرد المستخدم للرئيسية مع رسالة تنبيه بدلاً من الشاشة البيضاء
     echo "<script>alert('عذراً، هذه الصلاحية متاحة فقط للحسابات المعتمدة (VIP Users).'); window.location.href='index.php';</script>";

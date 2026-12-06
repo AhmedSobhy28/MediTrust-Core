@@ -35,10 +35,9 @@ try {
 } catch (Throwable $e) {
     error_log('MediTrust unknown scan list failed: ' . $e->getMessage());
 }
-// توقيت السيرفر UTC، بنعرضه بتوقيت القاهرة زي باقي التطبيق
+// ساعة السيرفر مش UTC، فبنقيس الفرق مرة واحدة ونعرض بتوقيت القاهرة
 try {
     $cairo_tz = new DateTimeZone('Africa/Cairo');
-    // ساعة السيرفر مش UTC، فبنقيس الفرق بينها وبين الوقت الحقيقي مرة واحدة
     $db_now = $pdo->query("SELECT NOW()")->fetchColumn();
     $server_offset = strtotime($db_now) - time();
     foreach ($unknown as $i => $u) {
