@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/backend/session.php';
 // لو مش داخل كأدمن، اطرده لصفحة الدخول
 if (empty($_SESSION['is_admin'])) {
     $_SESSION['redirect_to'] = 'admin_dashboard.php';
@@ -7,9 +7,16 @@ if (empty($_SESSION['is_admin'])) {
     exit;
 }
 require 'backend/db.php';
+require_once __DIR__ . '/backend/csrf.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: admin_dashboard.php");
+    exit;
+}
+
+// Only a form rendered by this site may add a medicine.
+if (!meditrust_csrf_ok()) {
+    header("Location: admin_dashboard.php?expired=1");
     exit;
 }
 

@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/backend/session.php';
 // لو مش داخل كأدمن، اطرده لصفحة الدخول
 if (!isset($_SESSION['is_admin'])) {
     $_SESSION['redirect_to'] = 'admin_dashboard.php';
@@ -7,6 +7,7 @@ if (!isset($_SESSION['is_admin'])) {
     exit;
 }
 require 'backend/db.php';
+require_once __DIR__ . '/backend/csrf.php';
 
 $patient_count  = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE TRIM(role) <> 'vip'")->fetchColumn();
 $medicine_count = (int) $pdo->query("SELECT COUNT(*) FROM medicines")->fetchColumn();
@@ -231,6 +232,7 @@ foreach ($unknown as $u) { $unknown_total += (int) $u['times']; }
             <p class="sub">Register a medicine and its QR code in the database.</p>
 
             <form action="admin_process.php" method="POST">
+                <?= meditrust_csrf_field() ?>
                 <div class="form-group">
                     <label><i class="fa-solid fa-pills"></i> Product Name</label>
                     <input type="text" name="name" required>

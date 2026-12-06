@@ -1,7 +1,7 @@
 <?php
 // leaflet.php - public smart leaflet, resolved by QR hash, shown in one language at a time.
 date_default_timezone_set('Africa/Cairo');
-session_start();
+require_once __DIR__ . '/backend/session.php';
 require 'backend/db.php';
 require 'backend/verdict.php';
 require 'backend/links.php';

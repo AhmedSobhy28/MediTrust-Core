@@ -1,4 +1,4 @@
-<?php session_start(); ?>
+<?php require_once __DIR__ . '/backend/session.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
