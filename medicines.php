@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/backend/session.php';
 // لو مش داخل كأدمن، اطرده لصفحة الدخول
-if (!isset($_SESSION['is_admin'])) {
+if (empty($_SESSION['is_admin'])) {
     $_SESSION['redirect_to'] = 'medicines.php';
     header("Location: login.php");
     exit;

@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/backend/session.php';
-if (!isset($_SESSION['is_admin'])) {
+if (empty($_SESSION['is_admin'])) {
     $_SESSION['redirect_to'] = 'qr_export.php';
     header("Location: login.php");
     exit;
