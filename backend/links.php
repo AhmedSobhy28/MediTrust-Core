@@ -8,18 +8,7 @@
  * reads a code accepts both forms, so old and new packaging both work.
  */
 
-if (!function_exists('meditrust_base_url')) {
-    function meditrust_base_url()
-    {
-        $host = 'meditrust.great-site.net';
-        if (!empty($_SERVER['HTTP_HOST'])) {
-            $host = (string) $_SERVER['HTTP_HOST'];
-        }
-        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443);
-        return ($https ? 'https://' : 'http://') . $host;
-    }
-}
+require_once __DIR__ . '/scheme.php';
 
 if (!function_exists('meditrust_leaflet_url')) {
     /** The public leaflet page for one code, as printed inside the QR. */
