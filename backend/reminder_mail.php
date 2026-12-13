@@ -11,16 +11,21 @@ if (!function_exists('meditrust_reminder_occurrences')) {
      * بترجع التذكيرات اللي وقتها جه: اللي فاضلها lead دقيقة (بزيادة أو نقصان
      * مقدار interval اللي البينجر بيشتغل بيه)، وأي كمان اللي فاتت خلال catchup
      * دقيقة من غير ما تتبعت، عشان لو الجدولة فوّتت مرة ميضيعش الجرعة
+     *
+     * $maxLateHours: الجرعة اللي فاتت لحد الساعات دي بترجع late (تتبعت متأخرة)،
+     * واللي أقدم من كده بترجع missed (بتتسجل إنها فاتت، مش بتتبعت ومش بتضيع)
      */
-    function meditrust_reminder_occurrences(array $rows, DateTimeImmutable $now, $lead, $interval, $catchup)
+    function meditrust_reminder_occurrences(array $rows, DateTimeImmutable $now, $lead, $interval, $catchup, $maxLateHours = 0)
     {
         $lead = (int) $lead;
         $interval = max(1, (int) $interval);
         $catchup = (int) $catchup;
+        $maxLateHours = max(0, (int) $maxLateHours);
 
         $earlyFrom = $now->modify('+' . max(0, $lead - $interval) . ' minutes');
         $earlyTo   = $now->modify('+' . $lead . ' minutes');
-        $lateFrom  = $now->modify('-' . $catchup . ' minutes');
+        // أبعد نقطة لسه بنبعت عندها، وأي حاجة أقدم منها بتتسجل missed
+        $missedFrom = $now->modify('-' . ($catchup + ($maxLateHours * 60)) . ' minutes');
 
         $out = array();
 
@@ -55,10 +60,25 @@ if (!function_exists('meditrust_reminder_occurrences')) {
 
                 $due = new DateTimeImmutable($day->format('Y-m-d') . ' ' . $time . ':00', $now->getTimezone());
 
-                $early = ($due >= $earlyFrom && $due <= $earlyTo);
-                $late  = (!$early && $due > $lateFrom && $due <= $now);
-                if (!$early && !$late) {
+                $early  = ($due >= $earlyFrom && $due <= $earlyTo);
+                // متأخرة = فاتت ميعادها ولسه جوه المسموح، من أول catchup لحد maxLateHours
+                $late   = (!$early && $due > $missedFrom && $due <= $now);
+                $missed = (!$early && !$late && $due <= $missedFrom);
+                if (!$early && !$late && !$missed) {
                     continue;
+                }
+
+                // مش بنسجل جرعة قبل ما التذكير نفسه يتعمل
+                $createdAt = isset($r['created_at']) ? trim((string) $r['created_at']) : '';
+                if ($createdAt !== '') {
+                    try {
+                        $created = new DateTimeImmutable($createdAt, $now->getTimezone());
+                        if ($due < $created) {
+                            continue;
+                        }
+                    } catch (Throwable $e) {
+                        // تاريخ مش مفهوم: بنكمل عادي بدل ما نضيع الجرعة
+                    }
                 }
 
                 $product = trim((string) ($r['product_name'] ?? ''));
@@ -72,6 +92,7 @@ if (!function_exists('meditrust_reminder_occurrences')) {
                     'dose_amount'  => (string) ($r['dose_amount'] ?? ''),
                     'due'          => $due,
                     'late'         => $late,
+                    'missed'       => $missed,
                 );
             }
         }
