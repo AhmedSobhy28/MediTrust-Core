@@ -87,7 +87,6 @@ CREATE TABLE IF NOT EXISTS reminders (
   dose_amount   VARCHAR(60)  NOT NULL DEFAULT '',  -- free text, e.g. "1 tablet"
   reminder_time TIME         NOT NULL,
   days_of_week  VARCHAR(60)  NOT NULL DEFAULT '',  -- comma separated day numbers, e.g. "0,1,2"
-  created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_reminders_user (user_id),
   KEY idx_reminders_medicine (medicine_id),

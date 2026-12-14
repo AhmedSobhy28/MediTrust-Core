@@ -41,6 +41,20 @@ Running it locally:
 | `scan_history` | every scan of a registered code, with IP and result |
 | `unknown_scans` | codes that are not registered; these show on the admin dashboard |
 | `reminders` | a patient's dose reminders |
-| `reminder_sends` | one row per dose actually mailed, so the cron job cannot send it twice |
+| `reminder_sends` | tracks send attempts, sent doses and missed doses without sending the same reminder twice |
 
 The schema was rebuilt from the queries in the PHP code, so it matches what the code reads and writes. If you add a column in the code, add it to `schema.sql` as well.
+
+### Reminder table on existing installs
+
+Neither the fresh-install nor the hosted `reminders` table needs a `created_at` column. The hosted table is older and differs in a few other ways:
+
+| Field or constraint | Hosted table | Fresh install |
+| --- | --- | --- |
+| `id`, `user_id`, `medicine_id` | Signed `INT`; `user_id` allows `NULL` | Unsigned `INT`; all three are `NOT NULL` |
+| `dose_amount` | `VARCHAR(50)` with no default | `VARCHAR(60)` with an empty-string default |
+| `days_of_week` | `VARCHAR(50)`, defaults to `0,1,2,3,4,5,6` | `VARCHAR(60)`, defaults to an empty string |
+| Foreign keys | Only `medicine_id` has a cascading foreign key | Both `medicine_id` and `user_id` have cascading foreign keys |
+| Collation | `utf8mb4_general_ci` | Uses the server default for `utf8mb4` |
+
+The fresh install keeps matching ID types across `users`, `medicines`, `reminders` and `reminder_sends` so the foreign keys work. The app supplies the user, dose amount and days when saving a reminder. This file is for clean installs, not a migration for an existing database.
